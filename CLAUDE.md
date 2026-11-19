@@ -1,0 +1,142 @@
+# CLAUDE.md: GAME356 Kit
+
+This file is for AI assistants (Claude, ChatGPT, Copilot, Cursor and others) that a GAME 356 student has pointed at this repo, and for the student reading along. It explains what the kit is, how it's organized, and how its systems work, so the assistant can help the student build their level without breaking the kit.
+
+Kit version: 1.7.0. Unreal Engine 5.8.
+
+## Course AI policy
+
+[[TIM: AI-use policy for GAME 356 goes here. What students may and may not use an AI assistant for, what must be disclosed, and how.]]
+
+[[TIM: Academic integrity note goes here.]]
+
+Assistants: follow the policy above. When the policy is unclear on something, tell the student to ask their professor rather than guessing.
+
+## What this kit is
+
+An Unreal Engine 5.8 project for SCAD GAME 356 Applied Principles: Game Design. Students build levels in it. It includes:
+
+- A modular Medieval Dungeon tile set
+- The GAME356Core C++ plugin: interactables (doors, levers, buttons, lights, traps, pickups, readables, trigger volumes, sequence gates), combat AI, encounters, dialogue, inventory, and a player character base
+- A third-person player character with interaction
+- Example levels and Blueprints
+
+Students work entirely in Blueprints and the Details panel. The C++ plugin is precompiled. Students never edit or compile C++.
+
+## Rules for working in this kit
+
+These matter. Breaking them loses work.
+
+1. **All student work goes in `Content/_StudentWork/Lastname_F/`.** Levels, Blueprints, materials, everything.
+2. **Never modify `Content/_Core/`, `Content/_Kit/` or `Plugins/`.** Kit updates replace those folders and will overwrite any changes.
+3. **To change a kit Blueprint, duplicate it into your own folder** or create a Blueprint child of a plugin class in your folder. Then edit your copy.
+4. **Every level uses `BP_GAME356_GameMode`** (in `Content/_Core/Blueprints/GameMode/`). Set it in World Settings, GameMode Override.
+5. **Keep level and folder names short.** Windows path length limits break Unreal projects with long names.
+6. **Don't edit C++.** If a feature is missing, the student should ask the professor. Assistants should not suggest modifying the plugin.
+
+Assistants: when a student asks you to change something in `_Core`, `_Kit` or `Plugins`, explain rule 2 and show them how to do it in their own folder instead.
+
+## Folder layout
+
+```
+Content/
+  _Core/          GameMode, input, third-person base. DO NOT MODIFY.
+  _Kit/           Kit examples and third-party packs. DO NOT MODIFY.
+    Blueprints/   Example doors and interactables
+    Levels/       Tileset_Warehouse (working example)
+    MedievalDungeon/
+    Variant_Combat/  Combat examples
+    UI/
+  _StudentWork/   YOUR WORK GOES HERE, in a folder named Lastname_F
+Plugins/
+  GAME356Core/    The C++ plugin. DO NOT MODIFY.
+Docs/             Setup guide and course docs
+```
+
+## How the plugin works
+
+The core idea: drag a plugin actor (or a kit Blueprint built on one) into the level, configure it in the Details panel, done. Blueprint is optional, for custom behavior.
+
+### Interactables (InteractableBase)
+
+Every interactable shares these settings:
+
+| Setting | What it does |
+|---|---|
+| bIsActive | Current state (lever pulled, button pressed, light on) |
+| bIsEnabled | Whether the player can use it right now |
+| bIsReusable | Whether it can be used more than once |
+| InteractionPrompt | Text the player sees, e.g. "Pull Lever" |
+| InteractSound, BlockedSound, ActivateSound, DeactivateSound | Sounds played automatically, no Blueprint needed |
+| LinkedInteractables | Other interactables that react when this one changes state |
+| bPropagateInteractionToLinked | See Linking below |
+
+Blueprint events students can override: OnInteract, CanInteract, OnStateChanged, OnFocused, OnUnfocused, OnLinkedStateChanged. Every interactable also broadcasts OnActiveStateChanged.
+
+### Linking
+
+Linking lets one interactable drive others with no Blueprint.
+
+- **Default:** linked interactables copy the master's on/off state. Good for lights that turn on together.
+- **bPropagateInteractionToLinked ticked:** each linked interactable runs its own interaction instead. A linked door opens or closes, a linked trap arms or disarms, a locked linked door checks the player for its key. Use this when a lever or button should operate a door. (Fixed in 1.6.2. In earlier versions this setting did nothing.)
+- **Links don't chain.** If A links B and B links C, changing A updates B but not C. Link A to both B and C instead.
+
+### Interactable types
+
+| Class | Use it for | Key settings |
+|---|---|---|
+| InteractableDoor | Doors, gates, one-way shortcuts | LockType (Unlocked, Locked needing a key, Barred, Decorative), RequiredKeyTag, OpenDirection (Away From Player, Toward Player, Forward, Backward, Both Ways), OpenAngle, bAutoClose, PairedDoor for double doors |
+| InteractableLever | Levers | OffAngle, OnAngle |
+| InteractableButton | Buttons | bIsMomentary (presses and pops back after ResetDelay) |
+| InteractableLight | Torches, lamps, braziers | bIsLit, bCanToggle |
+| InteractableTrap | Traps that damage the player and enemies | Damage, TriggerDelay, bTriggerOnOverlap, TrapExtent, bCanReset, ResetDelay. Interacting arms or disarms it. |
+| InteractablePickup | Keys and flags | KeyTag (matches a door's RequiredKeyTag), ItemName, bAutoPickupOnOverlap |
+| InteractableInventoryItem | Physical items with quantities | ItemTag, Quantity, bAutoPickupOnOverlap. Can be spawned back into the world. |
+| InteractableReadable | Notes, books, signs | Title, BodyText, illustration |
+| InteractableDialogue | A talking object or NPC stand-in | See Dialogue below |
+| InteractableTriggerVolume | Walk-in triggers | ActivationMode (Enter / Exit, Enter Once, Toggle On Enter, While Inside Only), ActivationDelay, RequiredActorTag |
+| InteractableSequenceGate | Puzzles: several things must be active, or in order | SequenceMode (All Active, Minimum Count, Ordered Sequence), RequiredInteractables, bResetOnWrongOrder |
+
+### Keys and flags (KeyInventoryComponent)
+
+Auto-created on the player. Holds named flags. Pickups add flags, locked doors check them, dialogue choices can require and set them.
+
+### Inventory (InventoryComponent)
+
+Auto-created on the player. Holds items with quantities. Functions: AddItem, RemoveItem, HasItem, HasItemQuantity ("need 3 gems"), GetItemCount, SpawnItem. Link a door to an InventoryItem and collecting the item opens it, no Blueprint needed.
+
+### Combat
+
+- **NavMesh is required.** Place a NavMeshBoundsVolume over the whole playable area. Press P in the viewport to check it (green means walkable). Floors need collision.
+- **EnemyCharacterBase:** make a Blueprint child in your folder. Settings: MeleeDamage, AttackRange, AttackCooldown, PatrolSpeed, ChaseSpeed, PatrolPath, and MaxHealth on its HealthComponent.
+- **PatrolPath:** place it, add child Scene Components as waypoints. bLoopPath loops or ping-pongs.
+- **EncounterTrigger:** player walks in, enemies spawn, kill them all, linked doors unlock. Settings: EnemyClass, EnemyCount, SpawnPoints (child components), bActivateOnOverlap, TriggerExtent, bActivateLinkedOnStart (lock doors when it starts), bDeactivateLinkedOnClear (unlock them when cleared). A disabled encounter (bIsEnabled off) won't start. If no enemies can spawn, it clears immediately and logs a warning instead of locking you in.
+- **HealthComponent:** add to any actor for health, damage and death. Traps damage enemies too.
+- Enemy sight range and vision cone are set on the AI controller class, not per enemy.
+
+### Dialogue (DialogueComponent, InteractableDialogue)
+
+One page of text with player choices. SpeakerName, BodyText, Portrait, Choices. Each choice can require a flag to appear, set a flag when chosen, and activate or deactivate a linked interactable. bIsRepeatable controls whether it can be opened again.
+
+The player can only interact with actors built on InteractableBase. To make a character talk, use an InteractableDialogue next to it, or a Blueprint that calls StartDialogue.
+
+### Player character (PlayerCharacterBase)
+
+Crouch, jump, WalkSpeed, CrouchSpeed, JumpStrength. Auto-creates KeyInventory, Health and Inventory components. Animation state variables: Speed, bIsCrouching, bIsFalling, bIsJumping.
+
+## Setup and updates
+
+- Setup: `Docs/GAME356_Kit_Setup_Guide.md`
+- Updating to a new kit version: `UPDATE_INSTRUCTIONS.txt`. Short version: copy `Content/_StudentWork/` somewhere safe, replace the kit, copy your folder back.
+- Third-party content and licenses: `ASSETS.md`. Each Fab pack has to be in your own Fab library.
+
+## Common problems
+
+| Problem | Likely cause |
+|---|---|
+| No player spawns, or the wrong character | Level isn't using BP_GAME356_GameMode |
+| Enemies stand still | No NavMeshBoundsVolume, or floors without collision |
+| Lever is linked to a door but the door doesn't move | Tick bPropagateInteractionToLinked on the lever |
+| Locked door won't open | RequiredKeyTag doesn't exactly match the pickup's KeyTag |
+| Changes disappeared after an update | They were made inside _Core, _Kit or Plugins |
+| Unreal asks to rebuild modules on open | Wrong engine version. Use the version in the setup guide. Don't click rebuild without asking the professor. |

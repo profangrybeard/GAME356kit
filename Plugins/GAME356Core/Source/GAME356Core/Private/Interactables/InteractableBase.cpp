@@ -1,0 +1,139 @@
+// Copyright (c) 2026 Tim Lindsey. SPDX-License-Identifier: MIT
+
+#include "Interactables/InteractableBase.h"
+
+AInteractableBase::AInteractableBase()
+{
+	PrimaryActorTick.bCanEverTick = false;
+
+	// Create root component if none exists
+	if (!RootComponent)
+	{
+		RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	}
+
+	// Audio component — always available, no setup needed
+	AudioComponent = CreateDefaultSubobject<UAudioComponent>(TEXT("Audio"));
+	AudioComponent->SetupAttachment(RootComponent);
+	AudioComponent->bAutoActivate = false;
+}
+
+void AInteractableBase::BeginPlay()
+{
+	Super::BeginPlay();
+}
+
+void AInteractableBase::OnInteract_Implementation(AActor* InteractingActor)
+{
+	SetLastInteractor(InteractingActor);
+
+	// Base implementation: toggle active state if enabled and reusable (or not yet used)
+	if (bIsEnabled && (bIsReusable || !bHasBeenUsed))
+	{
+		ToggleActive();
+		bHasBeenUsed = true;
+
+		// Play interaction sound
+		PlayInteractableSound(InteractSound);
+	}
+}
+
+bool AInteractableBase::CanInteract_Implementation(AActor* InteractingActor) const
+{
+	return bIsEnabled && (bIsReusable || !bHasBeenUsed);
+}
+
+void AInteractableBase::OnInteractBlocked_Implementation(AActor* InteractingActor)
+{
+	// Play blocked sound
+	PlayInteractableSound(BlockedSound);
+}
+
+void AInteractableBase::OnStateChanged_Implementation(bool bNewActive)
+{
+	// Play activate/deactivate sound
+	PlayInteractableSound(bNewActive ? ActivateSound : DeactivateSound);
+}
+
+void AInteractableBase::SetActive(bool bNewActive)
+{
+	if (bIsActive != bNewActive)
+	{
+		bIsActive = bNewActive;
+		OnStateChanged(bIsActive);
+
+		// Broadcast delegate for external listeners (e.g., SequenceGate)
+		OnActiveStateChanged.Broadcast(bIsActive);
+
+		// Sync linked interactables when state changes
+		SyncLinkedInteractables();
+	}
+}
+
+void AInteractableBase::ToggleActive()
+{
+	SetActive(!bIsActive);
+}
+
+void AInteractableBase::PlayInteractableSound(USoundBase* Sound)
+{
+	if (Sound && AudioComponent)
+	{
+		AudioComponent->SetSound(Sound);
+		AudioComponent->Play();
+	}
+}
+
+void AInteractableBase::OnFocused_Implementation(AActor* InteractingActor)
+{
+	// Override in Blueprint to add highlight/outline effects
+}
+
+void AInteractableBase::OnUnfocused_Implementation(AActor* InteractingActor)
+{
+	// Override in Blueprint to remove highlight/outline effects
+}
+
+void AInteractableBase::SyncLinkedInteractables()
+{
+	// Prevent infinite recursion if linked interactables link back to us
+	if (bIsSyncingLinked)
+	{
+		return;
+	}
+
+	bIsSyncingLinked = true;
+
+	for (AInteractableBase* Linked : LinkedInteractables)
+	{
+		if (Linked && Linked != this)
+		{
+			// Set the linked interactable's syncing flag to prevent it from syncing back
+			Linked->bIsSyncingLinked = true;
+
+			if (bPropagateInteractionToLinked)
+			{
+				// Let the linked interactable run its own interaction logic
+				AActor* Interactor = LastInteractor.Get();
+				Linked->SetLastInteractor(Interactor);
+				Linked->OnInteract(Interactor);
+				Linked->OnLinkedStateChanged(this, bIsActive);
+			}
+			// Otherwise just sync the active state
+			else if (Linked->bIsActive != bIsActive)
+			{
+				Linked->bIsActive = bIsActive;
+				Linked->OnStateChanged(bIsActive);
+
+				// Broadcast delegate on linked interactables too
+				Linked->OnActiveStateChanged.Broadcast(bIsActive);
+
+				Linked->OnLinkedStateChanged(this, bIsActive);
+			}
+
+			Linked->bIsSyncingLinked = false;
+		}
+	}
+
+	bIsSyncingLinked = false;
+}

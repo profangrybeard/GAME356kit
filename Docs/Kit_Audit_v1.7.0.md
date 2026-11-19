@@ -1,0 +1,198 @@
+# GAME356 Kit v1.7.0 Audit
+
+Date: 2026-11-19. Engine: UE 5.8.4. Test copy: `C:\SCAD\Projects\GAME365kit_test`.
+
+Written for Tim and for future Claude sessions picking up the "test every feature and build examples" work. Status column gets updated as items are fixed or verified.
+
+## How this audit was done
+
+- Read all of the GAME356Core runtime and editor C++ (about 6,000 lines), the docs, and the launch log from the first 5.8.4 open.
+- Checked Blueprint parent classes by scanning the `.uasset` files for class references.
+- Nothing was run in PIE yet. Items marked **Needs PIE** are reasoned from the code, not seen happening.
+
+The launch log is clean: the plugin and editor module loaded, no Blueprint path warnings. Two small warnings:
+- `InteractableBase_Prop`: inherited component `DefaultSceneRoot` not found for `SM_Statue_Hooded`.
+- `MedievalDungeon/Maps/Demonstration` has no BuiltData (lighting never built). It is the startup map.
+
+## What exists today
+
+| Area | C++ class | Kit Blueprint example | UI for it |
+|---|---|---|---|
+| Door | InteractableDoor | DoorBase, doorMetal, doorWooden_left/right | n/a |
+| Lever | InteractableLever | none | n/a |
+| Button | InteractableButton | none | n/a |
+| Light | InteractableLight | `lightBase_test` only | n/a |
+| Trap | InteractableTrap | none | n/a |
+| Key pickup | InteractablePickup | none | none |
+| Readable | InteractableReadable | none | **none** |
+| Dialogue | InteractableDialogue + DialogueComponent | none | **none** |
+| Inventory item | InteractableInventoryItem + InventoryComponent | none | none |
+| Trigger volume | InteractableTriggerVolume | none (works raw) | n/a |
+| Sequence gate | InteractableSequenceGate | none (works raw) | n/a |
+| Encounter | EncounterTrigger | none (works raw) | n/a |
+| Enemy | EnemyCharacterBase | BP_Enemy_Melee | UI_LifeBar? |
+| Player | PlayerCharacterBase | BP_CombatCharacter (via BP_GAME356_GameMode → BP_CombatGameMode) | UI_reticle (InteractionWidget) |
+
+Also shipped: the UE Combat Variant template's own enemy (`BP_CombatEnemy`, StateTree + EQS, parent is plain `Character`), its spawner and activation volume (`BPI_Activatable`). That is a second, separate enemy and encounter system sitting next to the plugin's. Test assets (`DoorBase_test`, `InteractableBase_test`, `Interactable_test`, `lightBase_test`) ship inside `_Kit`.
+
+The Setup Guide says "drag any Blueprint into your level (doors, levers, buttons, lights, traps)" from `_Kit/Blueprints`. Only doors exist there.
+
+## Findings, most serious first
+
+### A. Things the docs promise that the code doesn't do
+
+| # | Finding | Where | Status |
+|---|---|---|---|
+| A1 | **Raw C++ classes in the Place Actors panel have no mesh and no blocking collision.** Door, Lever, Button, Light, Pickup, Readable, Dialogue, InventoryItem and EnemyCharacterBase drop in as invisible actors. The interaction trace (Visibility channel) can't hit them, so the player can't use them. The "drag a plugin actor in, configure, done" workflow only works for TriggerVolume, SequenceGate, Trap (overlap only) and EncounterTrigger. | `GAME356CoreEditor.cpp:99-136` | Open |
+| A2 | **Dialogue and Readable have no UI.** `OnDialogueOpened` and `OnReadableOpened` are Blueprint events with nothing listening in the kit. A placed InteractableDialogue freezes the player (movement disabled by default), shows nothing, and choices can never be picked because only a UI calls `SelectChoice`. Pressing interact again cancels it. | `DialogueComponent.cpp:38-48`, `InteractableReadable.cpp:39-55` | Open |
+| A3 | **Doors never report their state.** Door open/close sets `bIsActive` directly at the end of the animation. It never calls `SetActive`, so `OnStateChanged`, `OnActiveStateChanged` and linking never fire. A SequenceGate watching doors never updates, and a door's own LinkedInteractables never react. | `InteractableDoor.cpp:411, 429` | Open |
+| A4 | **Encounter "locks doors on start, unlocks on clear" doesn't work with InteractableDoor.** The encounter calls `SetActive(true/false)`. In default link mode the door's `bIsActive` flips but the door doesn't move or lock (Door doesn't override OnStateChanged). With `bPropagateInteractionToLinked`, the door *toggles*: an open door closes at start (good), but a closed door **opens** at start, and nothing ever sets LockType. There's also no "activate linked on clear" option, so "kill everyone, then the door opens" needs Blueprint. **Needs PIE**, in case DoorBase's Blueprint handles this itself. | `EncounterTrigger.cpp:90-93, 182-185` | Open |
+| A5 | **Dialogue choice → door doesn't open the door.** A choice's LinkedInteractable gets `SetActive`, which only state-syncs (see A4). "Choose to open the gate" fails silently with a door. | `DialogueComponent.cpp:77-80` | Open |
+| A6 | **CLAUDE.md says a lever "operates a door" with propagate ticked.** True, but it's a toggle relay, not a state mirror. If the player also opens the door directly, or flips the lever inside the door's 0.3 s cooldown, the lever and door end up out of sync for good (lever up, door shut). | `InteractableBase.cpp:114-121`, `InteractableDoor.cpp:208-214` | Open |
+
+### B. Logic bugs
+
+| # | Finding | Where | Status |
+|---|---|---|---|
+| B1 | **Ping-pong patrol bounces between the last two waypoints forever.** `PingPongDirection` is never changed (the function is `const`), so A→B→C→D→C→D→C... | `PatrolPath.cpp:41-51` | Open |
+| B2 | **Inventory spawn-back duplicates items and loses the tag.** SpawnItem spawns the class defaults. An item placed as the raw C++ class with ItemTag set on the instance comes back with ItemTag None and can't be collected. An item with Quantity 5 removes 1 on spawn but gives 5 when picked up again. Instance overrides on a Blueprint item are lost the same way. | `InventoryComponent.cpp:136-176` | Open |
+| B3 | **Encounter never clears if an enemy is destroyed without dying.** Falling out of the world (KillZ) or any `Destroy()` skips `OnActorDied`, so linked doors stay locked forever. | `EncounterTrigger.cpp:137-140` | Open |
+| B4 | **Ordered SequenceGate with levers breaks after a wrong step.** Reset sets the index back to 0 but leaves the levers up. The next event then counts the old lever as step 1. It also only advances one step per event. It works with momentary buttons. Either reset the inputs on a wrong step or document "use momentary buttons". | `InteractableSequenceGate.cpp:81-123, 179-191` | Open |
+| B5 | **Ordered gate plus bResetOnDeactivation (default on) plus momentary buttons:** the gate solves, then un-solves about 1 s later when the last button pops back up. | `InteractableSequenceGate.cpp:126-146` | Open, Needs PIE |
+| B6 | **SequenceGate doesn't check at BeginPlay.** If the inputs start active (lights lit), the gate stays unsolved until something changes. | `InteractableSequenceGate.cpp:12-16` | Open |
+| B7 | **TriggerVolume with ActivationDelay:** if the player leaves before the delay ends, the volume still turns on and stays on with nobody inside. "While Inside Only" behaves exactly like "Enter / Exit". | `InteractableTriggerVolume.cpp:82-98, 187-215` | Open |
+| B8 | **Trap with TriggerDelay** still damages the first pawn after it has left the trap, and never damages anyone else standing in it. | `InteractableTrap.cpp:78-134` | Open |
+| B9 | **Pickup with bDestroyOnPickup off** stays visible with a "Pick Up" prompt that does nothing (`bHasBeenUsed` is never set). InventoryItem hides itself in this case; Pickup doesn't. | `InteractablePickup.cpp:100-106` | Open |
+| B10 | **A pre-opened door (bIsActive ticked) is logically open but looks closed.** No `OnDoorAngleChanged` fires at BeginPlay. **Needs PIE** with DoorBase. | `InteractableDoor.cpp:27-32` | Open |
+| B11 | **Light:** `bIsLit` silently overrides the `bIsActive` checkbox. Linked lights aren't synced at BeginPlay, so a lit master and an unlit slave start out of sync. Light ignores bIsReusable. | `InteractableLight.cpp:10-35` | Open |
+| B12 | **PatrolPath debug lines:** `FlushPersistentDebugLines` wipes every path's lines, so only the last-moved path shows. | `PatrolPath.cpp:64` | Open |
+| B13 | **Enemy chase re-issues MoveToActor every tick.** May cause stutter. **Needs PIE.** | `EnemyAIControllerBase.cpp:205` | Open |
+| B14 | **Propagate links from things that aren't the player** (trigger volume, gate, encounter, pickup) pass a null interactor. A linked Locked door then always refuses, and Away From Player falls back to a fixed direction. | `InteractableBase.cpp:117` | Open |
+
+### C. Usability risks to check in the editor
+
+| # | Question | Status |
+|---|---|---|
+| C1 | Can students actually fill `PatrolPoints` and `SpawnPoints`? They're raw `TArray<USceneComponent*>` on placed actors. The Details panel often won't let you pick instance components there. If not, PatrolPath and Encounter can't be set up with zero Blueprint. | Needs PIE |
+| C2 | Interaction reach: the trace is 500 units from the **camera**. With a third-person boom that leaves maybe 100 to 200 units past the player. | Needs PIE |
+| C3 | Does BP_CombatCharacter's attack damage plugin enemies (HealthComponent via ApplyDamage), or only template enemies (BPI_Damageable)? Do template enemies damage the player's HealthComponent? Two health systems may not talk. | Needs PIE |
+| C4 | Is `EnemyCharacterBase` placeable raw? It isn't Abstract, but it has no mesh (see A1). | Needs PIE |
+| C5 | Enemy sight settings live on the controller class. Students need a Blueprint child controller plus AIControllerClass on their enemy to change them. Not explained in the docs. | Docs |
+
+### D. Docs and housekeeping
+
+- `Docs/WORKSPACE.md` still says UE 5.6, kit version 1.6.0, and has old dates and course details. It also describes `AEnemyCharacterBase` as Abstract, which it isn't.
+- `INTEGRATION_GUIDE.md` is headed v1.4.0.
+- The "Forward (Fixed)" and "Backward (Fixed)" door options say local Y in their comments, but the code uses the actor's forward (X) vector.
+- `_test` assets ship in `_Kit`.
+- `Content/__ExternalActors__` and `__ExternalObjects__` exist at the Content root (One File Per Actor data). Check they belong to `_Kit` maps only.
+- Two parallel combat systems (template StateTree enemy vs plugin enemy) will confuse students. Pick one to teach and label the other.
+
+## E. Licensed content removal
+
+Tim's decision (2026-11-19): the kit will no longer include Fab packs. Students add them to their own Fab library and install them themselves.
+
+### What goes
+
+| Content | Size | Why |
+|---|---|---|
+| `Content/_Kit/MedievalDungeon/` | 1.8 GB, 408 files | Infuse Studio, Fab Standard License |
+| `Content/_Kit/MCO_Mocap_Basics/` | 46 MB | MoCap Online, Fab Standard License |
+| `Source/` (FBX, Maya, MotionBuilder, mannequin re-poses, readmes) | 93 MB | MoCap Online pack source files |
+| `MCO_Mocap_Basics.png` (repo root) | 56 KB | MoCap Online |
+| `Content/_Kit/Walk_cycle_AnimsSet/` | 361 MB | Source and license unknown, so it can't be redistributed |
+
+Epic template content (`_Kit/Characters`, `_Kit/Variant_Combat`, `_Kit/LevelPrototyping`, `_Core/ThirdPerson`, `_Core/Input`, `__ExternalActors__`, `__ExternalObjects__`) is under the Unreal Engine EULA, not Fab. Whether it stays is Tim's call (open question).
+
+### What breaks if those folders are just deleted
+
+These are the only references from the rest of the kit into the licensed packs:
+
+| Referencing asset | Uses | Fix |
+|---|---|---|
+| `_Kit/Blueprints/Doors/doorMetal` | MedievalDungeon `SM_Cell_Door` | Swap the mesh for an Epic/LevelPrototyping or engine mesh |
+| `_Kit/Blueprints/Doors/doorWooden_left` | `SM_DoorWay_Large_Door_Left` | Same |
+| `_Kit/Blueprints/Doors/doorWooden_right` | the matching right-hand door mesh | Same |
+| `_Kit/Blueprints/Interactables/InteractableBase_Prop` | `SM_Statue_Hooded` + material | Swap, or retire it |
+| `_Kit/Blueprints/Interactables/lightBase_test` | `SM_Torch`, torch particle, light function | Rebuild as a real `BP_Torch` from Epic content, then delete the test asset |
+| `_Kit/Variant_Combat/Anims/ABP_Manny_Combat` | 4 MCO crouch anims + Walk-cycle `BS_Crouch` | **Crouch animation breaks.** Needs replacement anims or a fallback |
+| `Config/DefaultEngine.ini` | Startup and default map = MedievalDungeon `Demonstration` | Point to `Lvl_ThirdPerson` for now, then the new Examples level |
+
+The Lvl_ThirdPerson and Lvl_Combat external actors don't touch the licensed packs.
+
+### Hidden Medieval Dungeon copies (found and removed 2026-11-19)
+12 meshes in `Content/_Kit/LevelPrototyping/Meshes/` were imported from `G:/InfuseP4New/Medieval_Dungeon_Source/...`. They were Infuse geometry re-skinned with the prototype grid material, in a folder ASSETS.md labels as Epic content:
+
+`SM_DoorWay1`, `SM_DoorWay_Large_Door_Left1`, `SM_DoorWay_Large_Door_Right1`, `SM_Dungeon_Wall1`, `SM_Dungeon_Wall_Half1`, `SM_Floor1`, `SM_Half_Arch1`, `SM_Large_Window_Half1`, `SM_Pillar1`, `SM_Small_Window_Half1`, `SM_Stairs_11`, `SM_Stairs_6`
+
+- `Tileset_Warehouse` was built from 8 of them. Tim decided to **retire** it. The new Examples gallery replaces it as the working example level. Docs that mention Tileset_Warehouse get updated in Phase 5.
+- All 12 meshes and the level were removed, and the baseline commit was rewritten so they never appear in the GAME356kit-next history.
+- A source-path sweep of every remaining asset found no other third-party fingerprints:
+  - Characters come from Epic's depot (Lyra and Mannequin art source).
+  - `MM_Dash`, imported from a personal desktop path, is part of the UE5 Third Person template.
+  - `SM_Ramp`, `SM_Cube`, `SM_ChamferCube`, `SM_Cylinder` and `SM_QuarterCylinder` are Epic.
+- **Lesson:** a folder's label isn't proof of where its contents came from. Re-run the source-path sweep before every release.
+
+### Removal procedure
+1. Back up, or commit, the current state.
+2. Retarget the 6 referencing assets in the editor (or with a headless Python script) and resave.
+3. Change the startup and default maps.
+4. Delete the folders with the editor closed. Also clear `DerivedDataCache/`, `Saved/` and `Intermediate/`, which can hold cooked copies.
+5. Reopen. Check the log for missing-package warnings. Run Map Check and Reference Viewer on `_Kit`.
+6. Update ASSETS.md, LICENSE (third-party notice), README, the Setup Guide (new "install these Fab packs" section) and CLAUDE.md.
+7. **Git history:** deleting files doesn't remove them from earlier commits. Anyone who clones the canonical repo still receives the packs in its history. Either rewrite history (`git filter-repo`) or start a fresh repo for 1.8.0.
+
+### Decisions and progress (2026-11-19)
+- Epic template content **stays**. Only the Fab packs, the MoCap source files and the walk-cycle set go.
+- **Fresh repo for 1.8.0.** Seeded at `C:SCADProjectsGAME356kit_v18` from the v1.7.0 tree minus the licensed folders, the hidden Infuse meshes, Tileset_Warehouse and generated caches. Baseline commit pushed to the private `profangrybeard/GAME356kit-next`.
+- Crouch: use **Epic-licensed** crouch anims, retargeted onto Manny. The likely source is Epic's Game Animation Sample. Confirm its license terms before shipping.
+- The old local clone `C:\SCAD\Projects\GAME356kit` is stale (v1.6.1, dirty, with untracked `Content/Fab`, `SciFiSoldier02`, `SoulCity`). GitHub `main` and tag v1.7.0 are at `b1bbfd5` and contain the packs in their history.
+- In the new tree, exactly the 7 dangling references listed above remain. They get fixed in the editor next.
+
+### Design choice: kit content vs Fab packs
+Kit Blueprints should use only Epic/engine content, so the kit runs and every example works with **zero** Fab installs. Fab packs become set dressing students add themselves. The alternative, pointing kit Blueprints at the packs' default Fab install paths, means every example breaks for any student who skipped an install. That's not bulletproof.
+
+## Plan
+
+### Phase 0: decisions and baseline
+- Decide where C++ fixes land (canonical repo vs this test copy) and how releases are cut.
+- Put this test copy under git (or work in the canonical repo) so every change is reviewable.
+- Confirm how we drive the editor (see "Tooling" below).
+
+### Phase 1: fix the confirmed C++ bugs
+Each fix gets a one-line release note and an automated test. Suggested order: A3, B1, B2, B3, B7, B4/B5/B6, B8, B9, B11, B12, B14. Then the design calls for A4/A5/A6. One option: a `LinkResponse` setting per link (Mirror / Toggle / Activate-only / Deactivate-only), and doors that treat "active" as open-and-unlocked so linking means what students expect.
+
+### Phase 2: automated tests
+A new editor-only module `GAME356CoreTests`, never shipped to students or kept out of their builds. It holds UE Automation specs that spawn actors in a test world and check logic headlessly:
+- linking (both modes, no chaining, cycles)
+- door state machine and event firing
+- each SequenceGate mode
+- each TriggerVolume mode
+- trap timing
+- inventory add/remove/spawn
+- key flags
+- dialogue choice filtering
+- patrol index sequence
+- encounter clear paths
+
+Run with `UnrealEditor-Cmd ... -ExecCmds="Automation RunTests GAME356; Quit"`.
+
+### Phase 3: example content (the student-facing part)
+- One finished, mesh-bearing kit Blueprint per interactable type. Lever, button, torch, spike trap, key, note, NPC-dialogue stand-in, gem, plus the doors that already exist.
+- A minimal Dialogue/Readable UI widget so those systems work out of the box.
+- An **Examples gallery level** (`_Kit/Levels/Examples`). One small room per feature, each showing one setup, with a readable sign saying exactly which Details settings make it work. Rooms: basic door, locked door + key, lever→door, button momentary, linked torches, trap, trigger volume modes, sequence gate (all / ordered / min count), inventory item→door, dialogue with flag gating, patrol (loop + ping-pong), encounter lock-in.
+- Build the level with an editor Python script, so it can be rebuilt after every fix.
+
+### Phase 4: play-test pass
+A PIE checklist per gallery room (expected vs actual). Tim runs it, or Claude drives the editor. Failures loop back to Phase 1.
+
+### Phase 5: docs
+Bring CLAUDE.md, the Setup Guide, the Integration Guide and the README in line with what actually works. Archive or refresh WORKSPACE.md. Release notes for 1.8.0.
+
+## Tooling options for driving the editor
+
+1. **Headless commandlets (recommended for build and test):** Python editor scripts and Automation tests run from the command line. Reproducible and logged. Needs the Python Editor Script Plugin, which is on by default in recent UE.
+2. **Computer use on the open editor:** Claude clicks through PIE. Slow, but the only way to check feel, visuals and the Details-panel questions (C1).
+3. **Tim does PIE checks** from a written checklist and reports back.
+
+Probably a mix: 1 for building and logic, 2 or 3 for feel.

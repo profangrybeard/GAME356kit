@@ -1,0 +1,123 @@
+// Copyright (c) 2026 Tim Lindsey. SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Interactables/InteractableBase.h"
+#include "Components/BoxComponent.h"
+#include "InteractableTrap.generated.h"
+
+/**
+ * A trap that can be triggered by player proximity or interaction.
+ * Supports damage, reset behavior, arming/disarming, and overlap detection.
+ *
+ * When bTriggerOnOverlap is true, the trap creates a collision volume
+ * and triggers automatically when a pawn enters it.
+ */
+UCLASS(Blueprintable, ClassGroup=(GAME356))
+class GAME356CORE_API AInteractableTrap : public AInteractableBase
+{
+	GENERATED_BODY()
+
+public:
+	AInteractableTrap();
+
+	// ============================================
+	// TRAP PROPERTIES
+	// ============================================
+
+	/** Damage dealt when trap triggers */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap")
+	float Damage = 25.0f;
+
+	/** Delay before trap activates after triggered (seconds) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap")
+	float TriggerDelay = 0.0f;
+
+	/** If true, trap can reset and trigger again */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap")
+	bool bCanReset = true;
+
+	/** Time before trap resets (seconds) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap", meta = (EditCondition = "bCanReset"))
+	float ResetDelay = 3.0f;
+
+	/** Is the trap currently armed and ready to trigger? */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap")
+	bool bIsArmed = true;
+
+	/** Should trap trigger on overlap (vs requiring manual interaction)? */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap")
+	bool bTriggerOnOverlap = true;
+
+	/** Extent (half-size) of the overlap trigger area */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap", meta = (EditCondition = "bTriggerOnOverlap"))
+	FVector TrapExtent = FVector(50.f, 50.f, 50.f);
+
+	// ============================================
+	// FUNCTIONS
+	// ============================================
+
+	/** Manually trigger the trap */
+	UFUNCTION(BlueprintCallable, Category = "Trap")
+	void TriggerTrap(AActor* Victim);
+
+	/** Arm the trap (make it ready to trigger) */
+	UFUNCTION(BlueprintCallable, Category = "Trap")
+	void ArmTrap();
+
+	/** Disarm the trap (prevent triggering) */
+	UFUNCTION(BlueprintCallable, Category = "Trap")
+	void DisarmTrap();
+
+	// ============================================
+	// EVENTS
+	// ============================================
+
+	/** Called when trap is triggered (before damage) */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Trap|Events")
+	void OnTrapTriggered(AActor* Victim);
+
+	/** Called when trap deals damage */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Trap|Events")
+	void OnTrapDamage(AActor* Victim, float DamageDealt);
+
+	/** Called when trap resets and is ready again */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Trap|Events")
+	void OnTrapReset();
+
+	/** Called when trap is armed */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Trap|Events")
+	void OnTrapArmed();
+
+	/** Called when trap is disarmed */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Trap|Events")
+	void OnTrapDisarmed();
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void OnInteract_Implementation(AActor* InteractingActor) override;
+	virtual bool CanInteract_Implementation(AActor* InteractingActor) const override;
+
+	/** Collision component for overlap detection (only active when bTriggerOnOverlap is true) */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Trap")
+	UBoxComponent* TrapTriggerBox;
+
+	UFUNCTION()
+	void OnTrapOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
+		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
+		bool bFromSweep, const FHitResult& SweepResult);
+
+private:
+	FTimerHandle TriggerTimerHandle;
+	FTimerHandle ResetTimerHandle;
+
+	UPROPERTY()
+	TWeakObjectPtr<AActor> PendingVictim;
+
+	UFUNCTION()
+	void ExecuteTrigger();
+
+	UFUNCTION()
+	void ResetTrap();
+};

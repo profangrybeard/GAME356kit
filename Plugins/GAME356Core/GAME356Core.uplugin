@@ -1,0 +1,29 @@
+{
+	"FileVersion": 3,
+	"Version": 170,
+	"VersionName": "1.7.0",
+	"FriendlyName": "GAME356 Core",
+	"Description": "Core gameplay classes for the SCAD GAME 356 kit: interactables, encounters, combat AI, dialogue, inventory",
+	"Category": "SCAD",
+	"CreatedBy": "Tim Lindsey",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"CanContainContent": true,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "GAME356Core",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "GAME356CoreEditor",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit"
+		}
+	],
+	"SupportURL": ""
+}

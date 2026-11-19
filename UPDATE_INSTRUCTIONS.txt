@@ -1,0 +1,36 @@
+GAME356 Kit - Update Instructions
+==================================
+
+When your instructor releases an update:
+
+1. BACKUP your work:
+   - Copy the entire "Content/_StudentWork" folder to your Desktop
+
+2. DELETE the old project:
+   - Delete the entire GAME356kit folder
+
+3. DOWNLOAD the new version:
+   - Download the new ZIP from the provided link
+   - Extract to the same location
+
+4. RESTORE your work:
+   - Copy your "_StudentWork" folder back into "Content/_StudentWork"
+
+5. REOPEN the project in Unreal Engine
+
+
+IMPORTANT RULES
+===============
+- ALL your work must go in: Content/_StudentWork/
+- Do NOT modify anything in: Content/_Core/, Content/_Kit/, or Plugins/
+- If you modify instructor files, updates will overwrite your changes
+
+
+FOLDER STRUCTURE
+================
+Content/
+  _Core/        <- DO NOT TOUCH (instructor files)
+  _Kit/         <- DO NOT TOUCH (instructor examples)
+  _StudentWork/ <- YOUR WORK GOES HERE
+Plugins/
+  GAME356Core/  <- DO NOT TOUCH (C++ plugin)

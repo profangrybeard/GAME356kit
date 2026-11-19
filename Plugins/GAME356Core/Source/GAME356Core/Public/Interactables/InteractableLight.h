@@ -1,0 +1,95 @@
+// Copyright (c) 2026 Tim Lindsey. SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Interactables/InteractableBase.h"
+#include "InteractableLight.generated.h"
+
+/**
+ * Base class for toggleable lights (candles, torches, lamps, etc.)
+ * Students can reparent their light Blueprints to this class for toggle functionality.
+ */
+UCLASS(Blueprintable, ClassGroup=(GAME356))
+class GAME356CORE_API AInteractableLight : public AInteractableBase
+{
+	GENERATED_BODY()
+
+public:
+	AInteractableLight();
+
+	// ============================================
+	// LIGHT CONFIGURATION
+	// ============================================
+
+	/** Is the light currently on? */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|State")
+	bool bIsLit = true;
+
+	/** Can this light be toggled by the player? */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|Config")
+	bool bCanToggle = true;
+
+	/** Prompt shown when light is off */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|UI")
+	FText LightOnPrompt = FText::FromString("Light");
+
+	/** Prompt shown when light is on */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|UI")
+	FText ExtinguishPrompt = FText::FromString("Extinguish");
+
+	/** Cooldown between toggles to prevent input spam issues */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|Config", meta = (ClampMin = "0.0"))
+	float ToggleCooldown = 0.3f;
+
+	// ============================================
+	// LIGHT FUNCTIONS
+	// ============================================
+
+	/** Toggle the light on/off */
+	UFUNCTION(BlueprintCallable, Category = "Light")
+	void ToggleLight();
+
+	/** Turn the light on */
+	UFUNCTION(BlueprintCallable, Category = "Light")
+	void TurnOn();
+
+	/** Turn the light off */
+	UFUNCTION(BlueprintCallable, Category = "Light")
+	void TurnOff();
+
+	/** Set light state directly */
+	UFUNCTION(BlueprintCallable, Category = "Light")
+	void SetLightState(bool bLit);
+
+	// ============================================
+	// BLUEPRINT EVENTS
+	// ============================================
+
+	/** Called when the light is turned on. Implement in Blueprint to enable light components, particles, etc. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Light|Events")
+	void OnLightOn();
+
+	/** Called when the light is turned off. Implement in Blueprint to disable light components, particles, etc. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Light|Events")
+	void OnLightOff();
+
+	/** Called when light state changes. Passes new state. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Light|Events")
+	void OnLightStateChanged(bool bNewIsLit);
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void OnInteract_Implementation(AActor* Interactor) override;
+	virtual void OnStateChanged_Implementation(bool bNewActive) override;
+
+	/** Update the interaction prompt based on current state */
+	void UpdateLightPrompt();
+
+private:
+	/** Tracks last toggle time for cooldown */
+	float LastToggleTime = -1.f;
+
+	/** Flag to prevent recursive state changes */
+	bool bIsSettingState = false;
+};

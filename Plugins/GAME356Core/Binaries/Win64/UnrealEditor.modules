@@ -1,0 +1,8 @@
+{
+	"BuildId": "55116800",
+	"Modules": 
+	{
+		"GAME356Core": "UnrealEditor-GAME356Core.dll",
+		"GAME356CoreEditor": "UnrealEditor-GAME356CoreEditor.dll"
+	}
+}

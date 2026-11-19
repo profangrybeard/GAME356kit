@@ -1,0 +1,14 @@
+# Binary files - NO LFS (so ZIP downloads work)
+*.uasset binary
+*.umap binary
+*.fbx binary
+*.png binary
+*.tga binary
+*.jpg binary
+*.psd binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.dll binary
+*.so binary
+*.dylib binary

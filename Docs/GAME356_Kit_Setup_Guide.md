@@ -1,0 +1,251 @@
+# GAME356 Kit — Setup Guide
+
+This guide walks you through downloading, setting up, and using the GAME356 Kit in Unreal Engine 5.8.
+
+---
+
+## 1. Download and Extract
+
+1. Go to the GitHub repository (link provided on Blackboard)
+2. Click **Code → Download ZIP**
+3. Extract the ZIP to a location with a short path (e.g., `C:\GAME356\GAME356kit\`)
+   - Avoid deep folder paths — Unreal has a 260-character path limit on Windows
+4. Open `GAME356_Kit.uproject` by double-clicking it
+   - If prompted, select **Unreal Engine 5.8**
+
+---
+
+## 2. Folder Structure
+
+```
+Content/
+  _Core/          ← Core systems (GameMode, Input, ThirdPerson) — DO NOT MODIFY
+  _Kit/           ← Example blueprints, levels, and assets — DO NOT MODIFY
+  _StudentWork/   ← YOUR WORK GOES HERE
+```
+
+**Important:** Only work inside `_StudentWork/`. This keeps your work safe when updating to new kit versions.
+
+### Create Your Folder
+
+1. In the Content Browser, navigate to `_StudentWork/`
+2. Right-click → **New Folder**
+3. Name it `Lastname_F` (e.g., `Smith_J`)
+4. Create your levels and Blueprints inside this folder
+
+---
+
+## 3. GameMode Requirement
+
+Every level you create must use the kit's GameMode:
+
+1. Open your level
+2. Go to **Window → World Settings**
+3. Under **GameMode Override**, select **BP_GAME356_GameMode**
+4. This gives you the third-person character with interaction support
+
+---
+
+## 4. Using Interactables
+
+The kit provides ready-to-use interactable Blueprints in `_Kit/Blueprints/`.
+
+### Basic Workflow
+
+1. Open `_Kit/Blueprints/` in the Content Browser
+2. Drag any Blueprint into your level (doors, levers, buttons, lights, traps)
+3. Select it and configure in the **Details** panel
+4. To link interactables (e.g., lever opens door):
+   - Select the lever
+   - In Details, find **LinkedInteractables**
+   - Click **+** and use the eyedropper to pick the door
+
+### Creating Custom Interactables
+
+1. In your `_StudentWork/Lastname_F/` folder, right-click → **Blueprint Class**
+2. Search for the base class you want (e.g., `InteractableDoor`, `InteractableLever`)
+3. Name your Blueprint and open it
+4. Override events like `OnInteract`, `OnStateChanged` in the Event Graph
+5. Add meshes, sounds, and effects in the Viewport
+
+---
+
+## 5. Combat System Setup
+
+The combat system (v1.3.0) lets you create enemy encounters.
+
+### NavMesh Setup (REQUIRED for enemies)
+
+Enemies use NavMesh pathfinding. You must place a NavMeshBoundsVolume:
+
+1. In the **Place Actors** panel, search for **NavMeshBoundsVolume**
+2. Drag it into your level
+3. Scale it to cover your entire playable area (enemies can only walk where NavMesh exists)
+4. Press **P** to visualize the NavMesh — green areas are walkable
+5. If you see gaps, make the volume larger or check for blocking geometry
+
+### Creating an Enemy
+
+1. In your folder, create a new Blueprint based on **EnemyCharacterBase**
+2. Add a Skeletal Mesh (or Static Mesh for blockout)
+3. Configure in Details:
+   - **MeleeDamage** — damage per hit
+   - **AttackRange** — how close the enemy needs to be
+   - **PatrolSpeed / ChaseSpeed** — movement speeds
+   - **AttackMontage** — optional attack animation
+
+### Setting Up a Patrol Path
+
+1. Place a **PatrolPath** actor in your level
+2. In Details, click **+** on **PatrolPoints** to add waypoint slots
+3. For each slot, add a **Scene Component** as a child in the PatrolPath
+4. Drag each child component to a position in the viewport
+5. Assign this PatrolPath to your enemy's **PatrolPath** property
+
+### Creating an Encounter
+
+1. Place an **EncounterTrigger** in your level
+2. Configure in Details:
+   - **EnemyClass** — your enemy Blueprint
+   - **EnemyCount** — how many to spawn
+   - **TriggerExtent** — size of the trigger volume
+3. Add **SpawnPoints** (Scene Component children) and position them
+4. To lock doors during combat: add doors to **LinkedInteractables**
+   - Doors will lock when the encounter starts
+   - Doors will unlock when all enemies are killed
+
+---
+
+## 6. Inventory System
+
+The inventory system (v1.6.0) lets players collect physical items in the world, carry them with quantities, and produce them back into the world when needed. Unlike key pickups (which grant invisible flags), inventory items are things players can see, count, and use.
+
+### Quick Start — Collectible Item in 3 Minutes
+
+1. In your `_StudentWork/Lastname_F/` folder, right-click → **Blueprint Class**
+2. Search for **InteractableInventoryItem** as the parent class
+3. Name it something descriptive (e.g., `BP_HealthGem`)
+4. Open it and add a **Static Mesh** component in the Viewport for the visual
+5. In the **Details** panel, configure:
+   - **ItemTag** — a unique name like `HealthGem` (this is how the system identifies it)
+   - **ItemDisplayName** — what the player sees: `Health Gem`
+   - **Quantity** — how many this pickup grants (default 1)
+6. Drag your `BP_HealthGem` into your level
+7. Play — walk up and interact. The item disappears and goes into your inventory.
+
+That's it. The player character already has an InventoryComponent auto-created.
+
+### Checking if the Player Has an Item
+
+Use this in any Blueprint where you need to gate on an inventory item:
+
+1. Get a reference to the player (e.g., **Get Player Character**)
+2. Call **Get Inventory** (returns the InventoryComponent)
+3. Call **Has Item** and pass the **ItemTag** (e.g., `HealthGem`)
+4. Branch on the result — true means the player is carrying it
+
+For quantity checks (e.g., "need 3 gems"), use **Has Item Quantity** instead and set **Required Quantity** to 3.
+
+### Linking an Item to a Door (Zero Blueprint)
+
+You can make a door open when an item is collected — no Blueprint wiring needed:
+
+1. Place your inventory item and a door in the level
+2. Select the inventory item
+3. In Details, find **LinkedInteractables**
+4. Click **+** and use the eyedropper to pick the door
+5. Play — collect the item, the door responds automatically
+
+This works because collecting an item sets it to Active, which triggers the linking system (same as levers and buttons).
+
+### Auto-Pickup on Walk-Over
+
+If you want the item to collect automatically when the player walks over it (like a coin):
+
+1. Select your inventory item in the level (or open the Blueprint)
+2. In Details, enable **bAutoPickupOnOverlap**
+3. Adjust **PickupRadius** if needed (default 50 units)
+
+### Spawning an Item Back Into the World
+
+The inventory can produce items back into the world. This is useful for placing a key on a pedestal, dropping an item, or any "use item at location" mechanic.
+
+1. Get the player's **InventoryComponent** (via **Get Inventory**)
+2. Call **Spawn Item**
+3. Pass the **ItemTag** (e.g., `HealthGem`) and a **Spawn Transform** (location/rotation)
+4. The function spawns the exact Blueprint that was originally collected and removes one from inventory
+5. The spawned item is fully functional — it can be picked up again
+
+### Stacking and Quantities
+
+Items with the same **ItemTag** stack automatically. If the player picks up 3 separate `HealthGem` items, they'll have a single inventory entry with Quantity = 3.
+
+Useful functions for working with quantities:
+- **Get Item Count** — returns how many of a specific item the player has
+- **Get All Items** — returns the full inventory array (for building an inventory UI)
+- **Get Unique Item Count** — how many distinct item types the player holds
+
+### Building a Combination System
+
+The kit gives you collect and produce — combination logic is yours to design. Here's the pattern:
+
+1. Check if the player has the required ingredients: **Has Item** or **Has Item Quantity**
+2. Remove the ingredients: **Remove Item** (pass the tag and quantity)
+3. Add the result: **Add Item** (pass the new tag, quantity, and optionally a Blueprint class for spawn-back)
+
+Example: combining Iron Ore + Coal → Iron Ingot:
+- Check **Has Item** `IronOre` AND **Has Item** `Coal`
+- **Remove Item** `IronOre`, Quantity 1
+- **Remove Item** `Coal`, Quantity 1
+- **Add Item** `IronIngot`, Quantity 1
+
+### Adding a Pickup Sound
+
+Inventory items inherit the audio system from InteractableBase:
+
+1. Open your item Blueprint
+2. In Details, find the **Audio** section
+3. Assign a sound to **InteractSound** — this plays automatically when collected
+
+### Events You Can Override
+
+Open your item Blueprint's Event Graph to override these:
+
+- **OnCollected** — fires when the item is picked up. Use for VFX, UI popups, screen messages.
+- **OnProduced** — fires when the item is spawned back into the world via SpawnItem.
+
+On the player's InventoryComponent:
+- **OnItemAdded** — fires when any item is added (tag, new quantity, amount added)
+- **OnItemRemoved** — fires when any item is removed
+
+---
+
+## 7. Updating the Kit
+
+When a new version is released:
+
+1. **BACKUP:** Copy your `Content/_StudentWork/` folder to your Desktop
+2. **DELETE:** Remove the old `GAME356kit` folder
+3. **DOWNLOAD:** Get the new ZIP from GitHub
+4. **EXTRACT:** To the same location
+5. **RESTORE:** Copy `_StudentWork/` back into `Content/_StudentWork/`
+6. **REOPEN:** Launch the .uproject file
+
+See `UPDATE_INSTRUCTIONS.txt` for more details.
+
+---
+
+## 8. Common Issues
+
+| Problem | Solution |
+|---------|----------|
+| No interaction prompt appears | Make sure your level uses **BP_GAME356_GameMode** in World Settings |
+| Enemies don't move | Place a **NavMeshBoundsVolume** covering your level and press P to verify |
+| Enemies walk through walls | NavMesh may be generating through thin walls — increase wall thickness or adjust NavMesh settings |
+| Path too long error | Move your project closer to the drive root (e.g., `C:\GAME356\`) |
+| Blueprint can't find C++ classes | Close and reopen the project — the plugin needs to load first |
+| Door doesn't respond to lever | Check that the door is in the lever's **LinkedInteractables** array |
+| Item doesn't collect | Make sure your character has an **InventoryComponent** (auto-created on PlayerCharacterBase) |
+| Item collects but HasItem returns false | The **ItemTag** must match exactly — check spelling and capitalization |
+| SpawnItem returns None | The item's **ItemClass** may not be set — make sure the item was originally collected from an InteractableInventoryItem Blueprint (not added manually via AddItem without a class) |
+| Same item doesn't stack | Both items must use the exact same **ItemTag** string to stack |

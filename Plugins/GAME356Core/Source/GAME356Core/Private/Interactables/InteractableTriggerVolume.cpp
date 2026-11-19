@@ -1,0 +1,215 @@
+// Copyright (c) 2026 Tim Lindsey. SPDX-License-Identifier: MIT
+
+#include "Interactables/InteractableTriggerVolume.h"
+#include "GameFramework/Pawn.h"
+#include "TimerManager.h"
+
+AInteractableTriggerVolume::AInteractableTriggerVolume()
+{
+	// Trigger volumes should not show an interaction prompt
+	InteractionPrompt = FText::GetEmpty();
+	bIsReusable = true;
+
+	// Create the trigger box
+	TriggerBox = CreateDefaultSubobject<UBoxComponent>(TEXT("TriggerBox"));
+	TriggerBox->SetupAttachment(RootComponent);
+	TriggerBox->SetBoxExtent(BoxExtent);
+	TriggerBox->SetCollisionProfileName(TEXT("OverlapOnlyPawn"));
+	TriggerBox->SetGenerateOverlapEvents(true);
+	TriggerBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	TriggerBox->SetHiddenInGame(true); // Hidden by default, overridden in BeginPlay
+
+	// Bind overlap events
+	TriggerBox->OnComponentBeginOverlap.AddDynamic(this, &AInteractableTriggerVolume::OnOverlapBegin);
+	TriggerBox->OnComponentEndOverlap.AddDynamic(this, &AInteractableTriggerVolume::OnOverlapEnd);
+}
+
+void AInteractableTriggerVolume::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// Apply configuration
+	TriggerBox->SetBoxExtent(BoxExtent);
+	TriggerBox->SetHiddenInGame(!bShowVolumeInGame);
+}
+
+bool AInteractableTriggerVolume::CanInteract_Implementation(AActor* InteractingActor) const
+{
+	// Trigger volumes are NOT interactable by the interaction widget trace
+	return false;
+}
+
+bool AInteractableTriggerVolume::PassesFilter(AActor* Actor) const
+{
+	if (!Actor)
+	{
+		return false;
+	}
+
+	// Must be a pawn
+	if (!Actor->IsA<APawn>())
+	{
+		return false;
+	}
+
+	// Check tag filter if set
+	if (!RequiredActorTag.IsNone() && !Actor->ActorHasTag(RequiredActorTag))
+	{
+		return false;
+	}
+
+	return true;
+}
+
+void AInteractableTriggerVolume::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
+	UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
+	bool bFromSweep, const FHitResult& SweepResult)
+{
+	if (!bIsEnabled || !PassesFilter(OtherActor))
+	{
+		return;
+	}
+
+	// Track this actor
+	ActorsInVolume.Add(OtherActor);
+
+	// Fire enter event
+	OnActorEnteredVolume(OtherActor);
+
+	// Handle activation based on mode
+	switch (ActivationMode)
+	{
+	case ETriggerActivation::OnEnterExit:
+	case ETriggerActivation::WhileInside:
+		if (!bIsActive)
+		{
+			if (ActivationDelay > 0.0f)
+			{
+				PendingActivator = OtherActor;
+				GetWorldTimerManager().SetTimer(ActivationDelayHandle, this,
+					&AInteractableTriggerVolume::DelayedActivation, ActivationDelay, false);
+			}
+			else
+			{
+				SetActive(true);
+				OnVolumeActivated(OtherActor);
+			}
+		}
+		break;
+
+	case ETriggerActivation::OnEnterOnce:
+		if (!bHasFiredOnce)
+		{
+			bHasFiredOnce = true;
+			if (ActivationDelay > 0.0f)
+			{
+				PendingActivator = OtherActor;
+				GetWorldTimerManager().SetTimer(ActivationDelayHandle, this,
+					&AInteractableTriggerVolume::DelayedActivation, ActivationDelay, false);
+			}
+			else
+			{
+				SetActive(true);
+				OnVolumeActivated(OtherActor);
+			}
+		}
+		break;
+
+	case ETriggerActivation::ToggleOnEnter:
+		if (ActivationDelay > 0.0f)
+		{
+			PendingActivator = OtherActor;
+			GetWorldTimerManager().SetTimer(ActivationDelayHandle, this,
+				&AInteractableTriggerVolume::DelayedActivation, ActivationDelay, false);
+		}
+		else
+		{
+			ToggleActive();
+			if (bIsActive)
+			{
+				OnVolumeActivated(OtherActor);
+			}
+			else
+			{
+				OnVolumeDeactivated();
+			}
+		}
+		break;
+	}
+}
+
+void AInteractableTriggerVolume::OnOverlapEnd(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
+	UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
+{
+	if (!PassesFilter(OtherActor))
+	{
+		return;
+	}
+
+	// Remove from tracking (clean up invalid refs too)
+	ActorsInVolume.RemoveAll([&OtherActor](const TWeakObjectPtr<AActor>& Ref)
+	{
+		return !Ref.IsValid() || Ref.Get() == OtherActor;
+	});
+
+	// Fire exit event
+	OnActorExitedVolume(OtherActor);
+
+	// Handle deactivation based on mode
+	switch (ActivationMode)
+	{
+	case ETriggerActivation::OnEnterExit:
+		if (bIsActive && ActorsInVolume.Num() == 0)
+		{
+			SetActive(false);
+			OnVolumeDeactivated();
+		}
+		break;
+
+	case ETriggerActivation::WhileInside:
+		if (bIsActive && ActorsInVolume.Num() == 0)
+		{
+			SetActive(false);
+			OnVolumeDeactivated();
+		}
+		break;
+
+	case ETriggerActivation::OnEnterOnce:
+		// Never deactivates
+		break;
+
+	case ETriggerActivation::ToggleOnEnter:
+		// Only toggles on enter, not exit
+		break;
+	}
+}
+
+void AInteractableTriggerVolume::DelayedActivation()
+{
+	AActor* Activator = PendingActivator.IsValid() ? PendingActivator.Get() : nullptr;
+
+	switch (ActivationMode)
+	{
+	case ETriggerActivation::ToggleOnEnter:
+		ToggleActive();
+		if (bIsActive)
+		{
+			OnVolumeActivated(Activator);
+		}
+		else
+		{
+			OnVolumeDeactivated();
+		}
+		break;
+
+	default:
+		if (!bIsActive)
+		{
+			SetActive(true);
+			OnVolumeActivated(Activator);
+		}
+		break;
+	}
+
+	PendingActivator = nullptr;
+}
