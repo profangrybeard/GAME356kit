@@ -1,10 +1,20 @@
 // Copyright (c) 2026 Tim Lindsey. SPDX-License-Identifier: MIT
 
 #include "Interactables/InteractableLight.h"
+#include "Components/LightComponent.h"
+#include "Particles/ParticleSystemComponent.h"
 
 AInteractableLight::AInteractableLight()
 {
 	PrimaryActorTick.bCanEverTick = false;
+}
+
+void AInteractableLight::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+
+	// Preview Is Lit in the editor viewport
+	ApplyLitToComponents();
 }
 
 void AInteractableLight::BeginPlay()
@@ -14,24 +24,63 @@ void AInteractableLight::BeginPlay()
 	// Sync bIsActive with bIsLit for linking system
 	bIsActive = bIsLit;
 
-	// Set initial prompt
+	// Set initial prompt and visuals
 	UpdateLightPrompt();
+	ApplyLitToComponents();
 
 	// Fire initial state event so Blueprint can set up visuals to match bIsLit
 	// Use a tiny delay to ensure Blueprint is fully initialized
-	FTimerHandle TimerHandle;
-	GetWorldTimerManager().SetTimerForNextTick([this]()
+	TWeakObjectPtr<AInteractableLight> WeakThis(this);
+	GetWorldTimerManager().SetTimerForNextTick([WeakThis]()
 	{
-		if (bIsLit)
+		AInteractableLight* Self = WeakThis.Get();
+		if (!Self)
 		{
-			OnLightOn();
+			return;
+		}
+		if (Self->bIsLit)
+		{
+			Self->OnLightOn();
 		}
 		else
 		{
-			OnLightOff();
+			Self->OnLightOff();
 		}
-		OnLightStateChanged(bIsLit);
+		Self->OnLightStateChanged(Self->bIsLit);
 	});
+}
+
+void AInteractableLight::ApplyLitToComponents()
+{
+	if (!bAutoToggleComponents)
+	{
+		return;
+	}
+
+	TInlineComponentArray<USceneComponent*> Components(this);
+	for (USceneComponent* Component : Components)
+	{
+		if (ULightComponent* Light = Cast<ULightComponent>(Component))
+		{
+			Light->SetVisibility(bIsLit);
+		}
+		// Niagara and Cascade both derive from UFXSystemComponent
+		else if (UFXSystemComponent* Effect = Cast<UFXSystemComponent>(Component))
+		{
+			Effect->SetVisibility(bIsLit);
+			if (GetWorld() && GetWorld()->IsGameWorld())
+			{
+				if (bIsLit)
+				{
+					Effect->Activate(/*bReset=*/true);
+				}
+				else
+				{
+					Effect->Deactivate();
+				}
+			}
+		}
+	}
 }
 
 void AInteractableLight::OnInteract_Implementation(AActor* Interactor)
@@ -82,6 +131,7 @@ void AInteractableLight::SetLightState(bool bLit)
 
 	bIsLit = bLit;
 	UpdateLightPrompt();
+	ApplyLitToComponents();
 
 	// Fire ONE event based on new state
 	if (bIsLit)
@@ -110,6 +160,7 @@ void AInteractableLight::OnStateChanged_Implementation(bool bNewActive)
 
 		bIsLit = bNewActive;
 		UpdateLightPrompt();
+		ApplyLitToComponents();
 
 		if (bIsLit)
 		{

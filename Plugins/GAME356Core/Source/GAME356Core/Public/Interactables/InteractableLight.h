@@ -8,7 +8,10 @@
 
 /**
  * Base class for toggleable lights (candles, torches, lamps, etc.)
- * Students can reparent their light Blueprints to this class for toggle functionality.
+ *
+ * Students: make a Blueprint child, add a mesh, a Point Light (or Spot Light), and optionally a
+ * flame effect. With "Toggle Lights Automatically" on (the default), the light and effect
+ * components switch with Is Lit: no Blueprint wiring needed. Is Lit also previews in the editor.
  */
 UCLASS(Blueprintable, ClassGroup=(GAME356))
 class GAME356CORE_API AInteractableLight : public AInteractableBase
@@ -25,6 +28,14 @@ public:
 	/** Is the light currently on? */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|State")
 	bool bIsLit = true;
+
+	/**
+	 * Switch this actor's light components (point, spot, rect...) and effect components
+	 * (Niagara or Cascade flames, smoke) on and off with Is Lit, so no Blueprint is needed.
+	 * Turn off only if your Blueprint handles OnLightOn/OnLightOff itself.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|Config", meta = (DisplayName = "Toggle Lights Automatically"))
+	bool bAutoToggleComponents = true;
 
 	/** Can this light be toggled by the player? */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|Config")
@@ -79,12 +90,16 @@ public:
 	void OnLightStateChanged(bool bNewIsLit);
 
 protected:
+	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void BeginPlay() override;
 	virtual void OnInteract_Implementation(AActor* Interactor) override;
 	virtual void OnStateChanged_Implementation(bool bNewActive) override;
 
 	/** Update the interaction prompt based on current state */
 	void UpdateLightPrompt();
+
+	/** Show/hide light components and start/stop effect components to match bIsLit (if bAutoToggleComponents) */
+	void ApplyLitToComponents();
 
 private:
 	/** Tracks last toggle time for cooldown */
