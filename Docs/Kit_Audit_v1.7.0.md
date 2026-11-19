@@ -153,7 +153,13 @@ The Lvl_ThirdPerson and Lvl_Combat external actors don't touch the licensed pack
   - **`lightBase_test`**: the torch is now a thin cylinder. The Infuse particle and light function are cleared, so there's no flame. A proper torch Blueprint comes in Phase 3.
   - **Startup and default map**: `Lvl_ThirdPerson` until the Examples level exists.
   - A headless load of all 233 `/Game` packages shows no missing packages. The only errors are the 5 crouch nodes in `ABP_Manny_Combat`.
-- **Next priority: `ABP_Manny_Combat`.** With 4 sequence players and 1 blendspace missing, the player's whole animation Blueprint fails to compile, not just crouch. **Needs PIE** to see whether the character T-poses. Fix with Epic crouch anims (pending license check). Or, as a stopgap, point those nodes at Manny's idle and walk anims.
+- **`ABP_Manny_Combat` fixed (2026-11-19).** UE 5.8 ships Manny crouch anims in Epic's **MoverExamples** engine plugin (`Engine/Plugins/Experimental/MoverExamples`). That's Epic engine content under the UE EULA, the same terms as the template content we keep. No Fab involved.
+  - `Tools/EditorScripts/import_epic_crouch.py` exports the 5 anims to FBX and reimports them onto the kit's `SK_Mannequin`, into `_Kit/Characters/Mannequins/Anims/Unarmed/Crouch/`.
+  - It builds `BS_Crouch_Strafe` (Direction ±180, Speed 0 to 250 to match the default CrouchSpeed).
+  - It rebinds the 4 crouch sequence states and the `BS_Crouch` blend space state.
+  - A full load **without** MoverExamples enabled: 239 packages, zero Blueprint errors, no references to the plugin or any removed pack. **Every dangling reference is resolved.**
+  - **Needs PIE:** does crouch look right (idle, walking, strafing)? The state names still say `MOB1_...`; they're cosmetic and can be renamed in the editor.
+  - ASSETS.md needs a line crediting the crouch anims to Epic (MoverExamples). That happens in Phase 5.
 
 ### Design choice: kit content vs Fab packs
 Kit Blueprints should use only Epic/engine content, so the kit runs and every example works with **zero** Fab installs. Fab packs become set dressing students add themselves. The alternative, pointing kit Blueprints at the packs' default Fab install paths, means every example breaks for any student who skipped an install. That's not bulletproof.
