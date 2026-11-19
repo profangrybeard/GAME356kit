@@ -144,10 +144,16 @@ The Lvl_ThirdPerson and Lvl_Combat external actors don't touch the licensed pack
 
 ### Decisions and progress (2026-11-19)
 - Epic template content **stays**. Only the Fab packs, the MoCap source files and the walk-cycle set go.
-- **Fresh repo for 1.8.0.** Seeded at `C:SCADProjectsGAME356kit_v18` from the v1.7.0 tree minus the licensed folders, the hidden Infuse meshes, Tileset_Warehouse and generated caches. Baseline commit pushed to the private `profangrybeard/GAME356kit-next`.
+- **Fresh repo for 1.8.0.** Seeded at `C:\SCAD\Projects\GAME356kit_v18` from the v1.7.0 tree minus the licensed folders, the hidden Infuse meshes, Tileset_Warehouse and generated caches. Baseline commit pushed to the private `profangrybeard/GAME356kit-next`.
 - Crouch: use **Epic-licensed** crouch anims, retargeted onto Manny. The likely source is Epic's Game Animation Sample. Confirm its license terms before shipping.
 - The old local clone `C:\SCAD\Projects\GAME356kit` is stale (v1.6.1, dirty, with untracked `Content/Fab`, `SciFiSoldier02`, `SoulCity`). GitHub `main` and tag v1.7.0 are at `b1bbfd5` and contain the packs in their history.
-- In the new tree, exactly the 7 dangling references listed above remain. They get fixed in the editor next.
+- **References fixed (2026-11-19)** with a headless editor Python script. The commandlet runs with `-EnablePlugins=PythonScriptPlugin`, so the project file is unchanged.
+  - **Doors** (`doorMetal`, `doorWooden_left`, `doorWooden_right`): the inherited `Door` mesh is cleared. A new `Panel` component (Epic `SM_Cube`, which pivots at its corner) is attached under `Door`, sized and offset to the original door's dimensions. DoorBase rotates `Door` with `SetRelativeRotation`, so the hinge is unchanged. **Needs PIE** to confirm the swing looks right.
+  - **`InteractableBase_Prop`**: the statue is now a prototype cylinder (80 x 80 x 200). The leftover `DefaultSceneRoot` load warning is gone.
+  - **`lightBase_test`**: the torch is now a thin cylinder. The Infuse particle and light function are cleared, so there's no flame. A proper torch Blueprint comes in Phase 3.
+  - **Startup and default map**: `Lvl_ThirdPerson` until the Examples level exists.
+  - A headless load of all 233 `/Game` packages shows no missing packages. The only errors are the 5 crouch nodes in `ABP_Manny_Combat`.
+- **Next priority: `ABP_Manny_Combat`.** With 4 sequence players and 1 blendspace missing, the player's whole animation Blueprint fails to compile, not just crouch. **Needs PIE** to see whether the character T-poses. Fix with Epic crouch anims (pending license check). Or, as a stopgap, point those nodes at Manny's idle and walk anims.
 
 ### Design choice: kit content vs Fab packs
 Kit Blueprints should use only Epic/engine content, so the kit runs and every example works with **zero** Fab installs. Fab packs become set dressing students add themselves. The alternative, pointing kit Blueprints at the packs' default Fab install paths, means every example breaks for any student who skipped an install. That's not bulletproof.
