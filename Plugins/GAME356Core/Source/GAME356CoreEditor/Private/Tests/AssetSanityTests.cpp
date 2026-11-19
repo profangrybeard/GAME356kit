@@ -8,6 +8,7 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Animation/BlendSpace.h"
+#include "Animation/AnimSequence.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -52,6 +53,65 @@ bool FGAME356BlendSpaceDataTest::RunTest(const FString& Parameters)
 		TestTrue(*FString::Printf(TEXT("%s has blend data (%d samples, %s)"), *Asset.PackageName.ToString(),
 			BlendSpace->GetBlendSamples().Num(), bUsesGrid ? TEXT("grid") : TEXT("triangulation")), bHasData);
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356LocomotionRootLockTest, "GAME356.Content.BlendSpaceAnimsKeepRootInCapsule",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356LocomotionRootLockTest::RunTest(const FString& Parameters)
+{
+	// The kit's player ABP uses "Root Motion from Montages Only", which does not extract root motion from
+	// sequence or blend space players. So any blend space sample whose root bone travels must have
+	// Force Root Lock on, or the mesh walks out of the capsule and snaps back every loop.
+	// (FBX re-imports drop this flag silently.)
+	IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
+	Registry.SearchAllAssets(/*bSynchronousSearch=*/true);
+
+	FARFilter Filter;
+	Filter.PackagePaths.Add(TEXT("/Game"));
+	Filter.bRecursivePaths = true;
+	Filter.ClassPaths.Add(UBlendSpace::StaticClass()->GetClassPathName());
+	Filter.bRecursiveClasses = true;
+	TArray<FAssetData> Assets;
+	Registry.GetAssets(Filter, Assets);
+
+	const FBoolProperty* ForceLockProp = FindFProperty<FBoolProperty>(UAnimSequence::StaticClass(), TEXT("bForceRootLock"));
+	if (!TestNotNull(TEXT("bForceRootLock property exists"), ForceLockProp))
+	{
+		return false;
+	}
+
+	constexpr double MaxTravelCm = 5.0;
+	TSet<const UAnimSequence*> Checked;
+	for (const FAssetData& Asset : Assets)
+	{
+		const UBlendSpace* BlendSpace = Cast<UBlendSpace>(Asset.GetAsset());
+		if (!BlendSpace)
+		{
+			continue;
+		}
+		for (const FBlendSample& Sample : BlendSpace->GetBlendSamples())
+		{
+			const UAnimSequence* Seq = Cast<UAnimSequence>(Sample.Animation);
+			if (!Seq || Checked.Contains(Seq))
+			{
+				continue;
+			}
+			Checked.Add(Seq);
+
+			const FVector Start = Seq->ExtractRootTrackTransform(FAnimExtractContext(0.0), nullptr).GetTranslation();
+			const FVector End = Seq->ExtractRootTrackTransform(FAnimExtractContext(static_cast<double>(Seq->GetPlayLength())), nullptr).GetTranslation();
+			const double Travel = FVector::Dist(Start, End);
+			if (Travel > MaxTravelCm)
+			{
+				TestTrue(*FString::Printf(TEXT("%s (used by %s) travels %.0f cm on its root, so it needs Force Root Lock"),
+					*Seq->GetPathName(), *BlendSpace->GetName(), Travel),
+					ForceLockProp->GetPropertyValue_InContainer(Seq));
+			}
+		}
+	}
+	TestTrue(TEXT("Checked some blend space animations"), Checked.Num() > 0);
 	return true;
 }
 

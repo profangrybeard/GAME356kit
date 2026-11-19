@@ -15,6 +15,8 @@ Run headless, with the editor closed:
 | `import_epic_crouch.py` | One-time 1.8.0 fix, safe to re-run. Run with `-EnablePlugins=PythonScriptPlugin,MoverExamples`. Imports Epic's Manny crouch anims from the MoverExamples engine plugin onto the kit skeleton, builds `BS_Crouch`, and rebinds the crouch state in `ABP_Manny_Combat`. |
 
 **If a script edits blend space samples, it must call `unreal.GAME356EditorTools.rebuild_blend_space(bs)` before saving.** Otherwise the blend space has no blend data and the character T-poses. The `GAME356.Content.BlendSpacesHaveBlendData` test catches this.
+
+**If a script reimports animations via FBX, copy Enable Root Motion, Root Motion Root Lock and Force Root Lock from the source.** FBX drops them. Without Force Root Lock, locomotion anims walk the mesh out of the capsule, because the kit ABP uses Root Motion from Montages Only. The `GAME356.Content.BlendSpaceAnimsKeepRootInCapsule` test catches this.
 | `fix_licensed_refs.py` | One-time 1.8.0 fix, safe to re-run. Swaps the Medieval Dungeon meshes in the kit door, prop and torch Blueprints for Epic prototype meshes. |
 
 Before every release, also re-run the third-party source sweep: search the `.uasset` files for import paths that aren't Epic's (see `Docs/Kit_Audit_v1.7.0.md`, section E).

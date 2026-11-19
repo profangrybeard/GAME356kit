@@ -65,16 +65,20 @@ for name in ANIMS:
     tools.import_asset_tasks([imp])
     anim = unreal.load_asset("%s/%s" % (DST, name))
     assert anim and anim.get_editor_property("skeleton") == KIT_SKEL, "import failed or wrong skeleton: " + name
-    # FBX import drops the root motion settings. Epic's walk anims carry forward travel on the root bone;
-    # with root motion enabled (and the ABP on "Root Motion from Montages Only") the root is held at the
-    # capsule and the character movement component moves the capsule, same as the kit's own walk anims.
-    # Without it, the mesh walks out of the capsule and snaps back every loop.
+    # FBX import drops all three root motion settings, so copy them from Epic's source anim.
+    # Epic's walk anims carry forward travel on the root bone. The kit ABP uses "Root Motion from
+    # Montages Only", which does NOT extract root motion from sequence/blend space players
+    # (UAnimInstance::ShouldExtractRootMotion), so the only thing holding the root at the capsule is
+    # Force Root Lock. The kit's own MF_Unarmed_Walk_* anims are set up the same way. Without it, the
+    # mesh walks out of the capsule and snaps back every loop.
     AL = unreal.AnimationLibrary
     AL.set_root_motion_enabled(anim, AL.is_root_motion_enabled(src))
     AL.set_root_motion_lock_type(anim, AL.get_root_motion_lock_type(src))
+    AL.set_is_root_motion_lock_forced(anim, AL.is_root_motion_lock_forced(src))
     unreal.EditorAssetLibrary.save_loaded_asset(anim, only_if_is_dirty=False)
     new_anims[name] = anim
-    L("imported %s len=%.2f root_motion=%s" % (name, anim.get_play_length(), AL.is_root_motion_enabled(anim)))
+    L("imported %s len=%.2f root_motion=%s force_root_lock=%s" % (
+        name, anim.get_play_length(), AL.is_root_motion_enabled(anim), AL.is_root_motion_lock_forced(anim)))
 
 # 2. BS_Crouch on the kit skeleton.
 #    ABP_Manny_Combat's BS_Crouch state feeds Ground Speed into BOTH blend space inputs, so the
