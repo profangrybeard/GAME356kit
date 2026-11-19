@@ -22,7 +22,8 @@ public class GAME356CoreEditor : ModuleRules
 			"SlateCore",
 			"UnrealEd",
 			"PlacementMode",
-			"Projects"
+			"Projects",
+			"AssetRegistry"
 		});
 	}
 }

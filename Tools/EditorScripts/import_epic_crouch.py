@@ -4,6 +4,7 @@ and rebind ABP_Manny_Combat's crouch states to them.
 Run headless with the plugin mounted:
   UnrealEditor-Cmd <uproject> -run=pythonscript -script=fix_crouch.py
       -EnablePlugins=PythonScriptPlugin,MoverExamples -unattended -nullrhi
+Needs the GAME356CoreEditor helper unreal.GAME356EditorTools.rebuild_blend_space (plugin 1.8.0+).
 Idempotent: re-imports overwrite, node rebinding is by state name.
 """
 import os, tempfile, unreal
@@ -67,31 +68,38 @@ for name in ANIMS:
     new_anims[name] = anim
     L("imported %s len=%.2f" % (name, anim.get_play_length()))
 
-# 2. Crouch strafe blend space on the kit skeleton, same layout as Epic's BS_MM_CrouchStrafe,
-#    speed axis stretched to the kit's CrouchSpeed default (250).
-src_bs = unreal.load_asset(SRC + "/BS_MM_CrouchStrafe")
-bs_path = DST + "/BS_Crouch_Strafe"
+# 2. BS_Crouch on the kit skeleton.
+#    ABP_Manny_Combat's BS_Crouch state feeds Ground Speed into BOTH blend space inputs, so the
+#    input always travels the diagonal X == Y. Both axes are Ground Speed 0..250 (kit CrouchSpeed
+#    default). Idle sits on the X=0.. corner pair, walk-forward on the Y=250 pair, so anywhere on the
+#    diagonal is a clean idle -> walk blend. (Corners are needed: 2D triangulation wants 3+ points
+#    that aren't in a line.)
+SPEED = 250.0
+bs_path = DST + "/BS_Crouch"
 bs = unreal.load_asset(bs_path)
 if not bs:
     f = unreal.BlendSpaceFactoryNew()
     f.set_editor_property("target_skeleton", KIT_SKEL)
-    bs = tools.create_asset("BS_Crouch_Strafe", DST, unreal.BlendSpace, f)
-params = list(src_bs.get_editor_property("blend_parameters"))
-speed_scale = 250.0 / params[1].get_editor_property("max")
-params[1].set_editor_property("max", 250.0)
+    bs = tools.create_asset("BS_Crouch", DST, unreal.BlendSpace, f)
+params = list(bs.get_editor_property("blend_parameters"))
+for i in (0, 1):
+    params[i].set_editor_property("display_name", "Ground Speed")
+    params[i].set_editor_property("min", 0.0)
+    params[i].set_editor_property("max", SPEED)
 bs.set_editor_property("blend_parameters", params)
 samples = []
-for s in src_bs.get_editor_property("sample_data"):
-    a = s.get_editor_property("animation")
+for anim_name, x, y in (("MM_Unarmed_Crouch_Idle", 0.0, 0.0), ("MM_Unarmed_Crouch_Idle", SPEED, 0.0),
+                        ("MM_Unarmed_Crouch_Walk_Fwd", 0.0, SPEED), ("MM_Unarmed_Crouch_Walk_Fwd", SPEED, SPEED)):
     ns = unreal.BlendSample()
-    ns.set_editor_property("animation", new_anims[a.get_name()])
-    v = s.get_editor_property("sample_value")
-    ns.set_editor_property("sample_value", unreal.Vector(v.x, v.y * speed_scale, 0.0))
-    ns.set_editor_property("rate_scale", s.get_editor_property("rate_scale"))
+    ns.set_editor_property("animation", new_anims[anim_name])
+    ns.set_editor_property("sample_value", unreal.Vector(x, y, 0.0))
     samples.append(ns)
 bs.set_editor_property("sample_data", samples)
+# Python edits don't rebuild the blend triangles; without them the blend space outputs nothing (T-pose).
+if not unreal.GAME356EditorTools.rebuild_blend_space(bs):
+    raise RuntimeError("BS_Crouch has no blend data after rebuild")
 unreal.EditorAssetLibrary.save_loaded_asset(bs, only_if_is_dirty=False)
-L("blendspace samples=%d" % len(bs.get_editor_property("sample_data")))
+L("BS_Crouch samples=%d" % len(bs.get_editor_property("sample_data")))
 
 # 3. Rebind ABP crouch states (match by state name; only the real graph, not compiled copies).
 abp = unreal.load_asset(ABP_PATH)
@@ -117,8 +125,17 @@ for node in unreal.ObjectIterator(unreal.AnimGraphNode_BlendSpacePlayer):
         n.set_editor_property("blend_space", bs)
         node.set_editor_property("node", n)
         bound += 1
-        L("bound BS_Crouch -> BS_Crouch_Strafe")
-L("nodes bound: %d (expect 5)" % bound)
+        L("bound BS_Crouch state -> BS_Crouch")
+L("nodes bound: %d (expect 5; only the BS_Crouch state is reachable, the MOB1_* states are orphaned)" % bound)
 unreal.BlueprintEditorLibrary.compile_blueprint(abp)
 unreal.EditorAssetLibrary.save_loaded_asset(abp, only_if_is_dirty=False)
+
+# 4. Remove the earlier strafe blend space (first 1.8.0 attempt) once nothing references it.
+old = DST + "/BS_Crouch_Strafe"
+if unreal.EditorAssetLibrary.does_asset_exist(old):
+    refs = unreal.EditorAssetLibrary.find_package_referencers_for_asset(old, load_assets_to_confirm=True)
+    if refs:
+        L("NOT deleting %s, still referenced by %s" % (old, list(refs)))
+    else:
+        L("deleted %s: %s" % (old, unreal.EditorAssetLibrary.delete_asset(old)))
 L("CROUCH DONE")

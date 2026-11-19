@@ -68,7 +68,7 @@ The Setup Guide says "drag any Blueprint into your level (doors, levers, buttons
 | B12 | **PatrolPath debug lines:** `FlushPersistentDebugLines` wipes every path's lines, so only the last-moved path shows. | `PatrolPath.cpp:64` | Open |
 | B13 | **Enemy chase re-issues MoveToActor every tick.** May cause stutter. **Needs PIE.** | `EnemyAIControllerBase.cpp:205` | Open |
 | B14 | **Propagate links from things that aren't the player** (trigger volume, gate, encounter, pickup) pass a null interactor. A linked Locked door then always refuses, and Away From Player falls back to a fixed direction. | `InteractableBase.cpp:117` | Open |
-| B15 | **Left-hand doors open toward the player.** The swing math assumed every panel extends to local −Y from its hinge, so doors whose panel extends to +Y (kit `doorWooden_left`, and the original Medieval Dungeon left door too) swung the wrong way for Away/Toward/Forward/Backward, and the blocked-door check looked on the wrong side. Found by Tim in PIE. | `InteractableDoor.cpp` CalculateOpenDirection | **Fixed** (1.8.0): the door measures which side of the hinge its meshes are on when it opens from closed, and picks the yaw sign to match. Adds `bInvertSwing` for odd meshes and `GetSwingSideSign()`. The blocked check uses the real swing side. Test `GAME356.Door.SwingDirection` covers 11 cases on both panel orientations. **Needs PIE re-check by Tim.** |
+| B15 | **Left-hand doors open toward the player.** The swing math assumed every panel extends to local −Y from its hinge, so doors whose panel extends to +Y (kit `doorWooden_left`, and the original Medieval Dungeon left door too) swung the wrong way for Away/Toward/Forward/Backward, and the blocked-door check looked on the wrong side. Found by Tim in PIE. | `InteractableDoor.cpp` CalculateOpenDirection | **Fixed** (1.8.0): the door measures which side of the hinge its meshes are on when it opens from closed, and picks the yaw sign to match. Adds `bInvertSwing` for odd meshes and `GetSwingSideSign()`. The blocked check uses the real swing side. Test `GAME356.Door.SwingDirection` covers 11 cases on both panel orientations. Verified in PIE by Tim (2026-11-19). |
 
 ### C. Usability risks to check in the editor
 
@@ -156,10 +156,14 @@ The Lvl_ThirdPerson and Lvl_Combat external actors don't touch the licensed pack
   - A headless load of all 233 `/Game` packages shows no missing packages. The only errors are the 5 crouch nodes in `ABP_Manny_Combat`.
 - **`ABP_Manny_Combat` fixed (2026-11-19).** UE 5.8 ships Manny crouch anims in Epic's **MoverExamples** engine plugin (`Engine/Plugins/Experimental/MoverExamples`). That's Epic engine content under the UE EULA, the same terms as the template content we keep. No Fab involved.
   - `Tools/EditorScripts/import_epic_crouch.py` exports the 5 anims to FBX and reimports them onto the kit's `SK_Mannequin`, into `_Kit/Characters/Mannequins/Anims/Unarmed/Crouch/`.
-  - It builds `BS_Crouch_Strafe` (Direction ±180, Speed 0 to 250 to match the default CrouchSpeed).
-  - It rebinds the 4 crouch sequence states and the `BS_Crouch` blend space state.
+  - It builds `BS_Crouch`: both axes are Ground Speed (0 to 250, the default CrouchSpeed), with crouch idle at rest and crouch-walk-forward at full speed.
+  - It rebinds the `BS_Crouch` state (the only crouch state the machine can reach) and, for completeness, the 4 orphaned `MOB1_*` sequence states.
+  - **T-pose bug and fix (2026-11-19).** Tim saw a T-pose in PIE. There were two causes:
+    1. The first blend space, `BS_Crouch_Strafe`, had samples but **no blend triangles**. Setting samples from Python doesn't run `ResampleData`, and a blend space with no triangles outputs nothing. That's now fixed by `UGAME356EditorTools::RebuildBlendSpace` (editor module, callable from Python), which the script calls.
+    2. The `BS_Crouch` state feeds Ground Speed into **both** blend inputs. The original v1.7.0 blend space was built around that (one sneak-walk anim, two samples), but Epic's Direction/Speed layout would have shown walking backward. The new `BS_Crouch` is laid out for that wiring.
+  - New automation test `GAME356.Content.BlendSpacesHaveBlendData` fails if any `/Game` blend space has samples but no blend data (it checks grid data for "Use Grid" ones). It passes.
   - A full load **without** MoverExamples enabled: 239 packages, zero Blueprint errors, no references to the plugin or any removed pack. **Every dangling reference is resolved.**
-  - **Needs PIE:** does crouch look right (idle, walking, strafing)? The state names still say `MOB1_...`; they're cosmetic and can be renamed in the editor.
+  - **Needs PIE re-check:** crouch idle and crouch walking. Strafing and backing up play the forward crouch walk because the graph doesn't feed in direction, as in v1.7.0. A direction-aware crouch (using the imported Bwd/Left/Right anims) would mean wiring Direction into the graph in the editor. That's optional polish. The orphaned `MOB1_*` states can be deleted in the editor.
   - ASSETS.md needs a line crediting the crouch anims to Epic (MoverExamples). That happens in Phase 5.
 
 ### Design choice: kit content vs Fab packs
