@@ -375,6 +375,12 @@ protected:
 	/** Update the door animation */
 	void UpdateDoorAnimation(float DeltaTime);
 
+	/**
+	 * Report a finished open (true) or close (false) to the rest of the kit through SetActive:
+	 * OnStateChanged, OnActiveStateChanged (sequence gates) and this door's LinkedInteractables.
+	 */
+	void ReportDoorState(bool bNowOpen);
+
 	/** Check if area is clear for auto-close */
 	bool IsAreaClearForClose() const;
 

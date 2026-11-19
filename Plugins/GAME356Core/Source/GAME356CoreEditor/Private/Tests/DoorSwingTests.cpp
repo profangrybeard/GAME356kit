@@ -12,32 +12,12 @@
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Interactables/InteractableDoor.h"
+#include "GAME356TestUtils.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 namespace GAME356DoorTests
 {
-	/** A throwaway game world that is torn down when this goes out of scope. */
-	struct FTestWorld
-	{
-		UWorld* World = nullptr;
-
-		FTestWorld()
-		{
-			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("G356_DoorTestWorld"));
-			FWorldContext& Context = GEngine->CreateNewWorldContext(EWorldType::Game);
-			Context.SetCurrentWorld(World);
-			World->InitializeActorsForPlay(FURL());
-			World->BeginPlay();
-		}
-
-		~FTestWorld()
-		{
-			GEngine->DestroyWorldContext(World);
-			World->DestroyWorld(false);
-		}
-	};
-
 	struct FDoorRig
 	{
 		AInteractableDoor* Door = nullptr;
@@ -89,7 +69,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356DoorSwingTest, "GAME356.Door.SwingDirec
 bool FGAME356DoorSwingTest::RunTest(const FString& Parameters)
 {
 	using namespace GAME356DoorTests;
-	FTestWorld TestWorld;
+	GAME356Tests::FTestWorld TestWorld;
 	UWorld* World = TestWorld.World;
 
 	struct FCase

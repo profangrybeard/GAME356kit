@@ -209,10 +209,23 @@ public:
 	 */
 	void SetLastInteractor(AActor* InteractingActor) { LastInteractor = InteractingActor; }
 
+	/** Forget which master last drove this interactable. Called when the player interacts with it directly. */
+	void ClearLinkMaster() { LinkMaster = nullptr; }
+
 protected:
 	/** Who last interacted with this object (may be empty, e.g. when a trigger volume changed its state) */
 	TWeakObjectPtr<AActor> LastInteractor;
 
 	/** Internal flag to prevent infinite recursion when syncing linked interactables */
 	bool bIsSyncingLinked = false;
+
+	/**
+	 * The interactable whose propagated interaction most recently drove this one.
+	 * When this one finishes changing state it doesn't propagate back to that master, which is
+	 * already in the new state. Needed for interactables that change state later (a door finishes
+	 * opening after its animation), when bIsSyncingLinked has long been cleared. Without it, two
+	 * interactables linked to each other with bPropagateInteractionToLinked would toggle each
+	 * other forever. Cleared after this one's next state change, or when the player interacts directly.
+	 */
+	TWeakObjectPtr<AInteractableBase> LinkMaster;
 };

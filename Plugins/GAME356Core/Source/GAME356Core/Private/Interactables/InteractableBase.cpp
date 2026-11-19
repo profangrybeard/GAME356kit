@@ -67,6 +67,9 @@ void AInteractableBase::SetActive(bool bNewActive)
 
 		// Sync linked interactables when state changes
 		SyncLinkedInteractables();
+
+		// Whoever drove this change has now been answered
+		LinkMaster = nullptr;
 	}
 }
 
@@ -106,7 +109,9 @@ void AInteractableBase::SyncLinkedInteractables()
 
 	for (AInteractableBase* Linked : LinkedInteractables)
 	{
-		if (Linked && Linked != this)
+		// Skip the master that drove this change: it's already in the new state, and
+		// propagating back would bounce the two back and forth forever
+		if (Linked && Linked != this && Linked != LinkMaster.Get())
 		{
 			// Set the linked interactable's syncing flag to prevent it from syncing back
 			Linked->bIsSyncingLinked = true;
@@ -116,6 +121,7 @@ void AInteractableBase::SyncLinkedInteractables()
 				// Let the linked interactable run its own interaction logic
 				AActor* Interactor = LastInteractor.Get();
 				Linked->SetLastInteractor(Interactor);
+				Linked->LinkMaster = this;
 				Linked->OnInteract(Interactor);
 				Linked->OnLinkedStateChanged(this, bIsActive);
 			}

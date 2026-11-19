@@ -1,0 +1,55 @@
+// Copyright (c) 2026 Tim Lindsey. SPDX-License-Identifier: MIT
+//
+// Shared helpers for GAME356 automation tests.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
+#include "GameFramework/WorldSettings.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace GAME356Tests
+{
+	/** A throwaway game world, begun play, torn down when this goes out of scope. */
+	struct FTestWorld
+	{
+		UWorld* World = nullptr;
+
+		FTestWorld()
+		{
+			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("G356_TestWorld"));
+			FWorldContext& Context = GEngine->CreateNewWorldContext(EWorldType::Game);
+			Context.SetCurrentWorld(World);
+			World->InitializeActorsForPlay(FURL());
+			World->BeginPlay();
+			// With no game mode, UWorld::BeginPlay never marks play as begun, so spawned actors
+			// would never get BeginPlay (sequence gates bind their listeners there). Do what the
+			// game mode's StartPlay would.
+			if (!World->HasBegunPlay())
+			{
+				World->GetWorldSettings()->NotifyBeginPlay();
+			}
+		}
+
+		~FTestWorld()
+		{
+			GEngine->DestroyWorldContext(World);
+			World->DestroyWorld(false);
+		}
+
+		FTestWorld(const FTestWorld&) = delete;
+		FTestWorld& operator=(const FTestWorld&) = delete;
+	};
+
+	/** Advance one actor by DeltaSeconds (tests don't run the world tick). */
+	inline void TickActor(AActor* Actor, float DeltaSeconds)
+	{
+		Actor->Tick(DeltaSeconds);
+	}
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

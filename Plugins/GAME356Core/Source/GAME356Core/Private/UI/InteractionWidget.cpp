@@ -181,6 +181,7 @@ bool UInteractionWidget::TryInteract()
 	{
 		// Record the interactor first so linked interactables receive it (bPropagateInteractionToLinked)
 		CurrentTarget->SetLastInteractor(InteractingActor);
+		CurrentTarget->ClearLinkMaster(); // the player is driving it now, not a linked master
 		CurrentTarget->OnInteract(InteractingActor);
 
 		// Play press animation on successful interaction

@@ -424,10 +424,13 @@ void AInteractableDoor::UpdateDoorAnimation(float DeltaTime)
 		// Snap to final value
 		CurrentOpenProgress = AnimationTargetProgress;
 
+		// Disable tick first: reporting the new state below can make a linked interactable
+		// start this door moving again, and that must not be switched off afterward.
+		SetActorTickEnabled(false);
+
 		if (DoorState == EDoorState::Opening)
 		{
 			DoorState = EDoorState::Open;
-			bIsActive = true;
 			OnDoorFullyOpen();
 
 			// Start auto-close timer if enabled
@@ -441,17 +444,30 @@ void AInteractableDoor::UpdateDoorAnimation(float DeltaTime)
 					false
 				);
 			}
+
+			ReportDoorState(true);
 		}
 		else if (DoorState == EDoorState::Closing)
 		{
 			DoorState = EDoorState::Closed;
-			bIsActive = false;
 			OnDoorFullyClosed();
-		}
 
-		// Disable tick when not animating
-		SetActorTickEnabled(false);
+			ReportDoorState(false);
+		}
 	}
+}
+
+void AInteractableDoor::ReportDoorState(bool bNowOpen)
+{
+	// Goes through SetActive like every other interactable, so a fully open/closed door
+	// fires OnStateChanged, broadcasts OnActiveStateChanged (sequence gates listen to this)
+	// and updates its own LinkedInteractables.
+	//
+	// A master in default (mirror) link mode can set bIsActive on a door without moving it, so the
+	// flag may already read "open" on a closed door. The door physically reaching open/closed is the
+	// truth, so force the change through even if the flag already matches.
+	bIsActive = !bNowOpen;
+	SetActive(bNowOpen);
 }
 
 bool AInteractableDoor::IsAreaClearForClose() const
