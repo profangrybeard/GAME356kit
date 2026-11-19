@@ -19,10 +19,10 @@ enum class EDoorOpenDirection : uint8
 	/** Door always opens toward the player */
 	TowardPlayer UMETA(DisplayName = "Toward Player"),
 
-	/** Door always opens in positive local Y direction */
+	/** Door always swings toward its front side (the side its forward/X arrow points to) */
 	Forward UMETA(DisplayName = "Forward (Fixed)"),
 
-	/** Door always opens in negative local Y direction */
+	/** Door always swings toward its back side */
 	Backward UMETA(DisplayName = "Backward (Fixed)"),
 
 	/** Door opens both ways (swinging door) */
@@ -96,6 +96,15 @@ public:
 	/** How should the door determine which direction to open? */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Config")
 	EDoorOpenDirection OpenDirection = EDoorOpenDirection::AwayFromPlayer;
+
+	/**
+	 * Flip the swing if this door opens the wrong way.
+	 * You usually don't need this: the door works out which side of the hinge its
+	 * meshes are on, so left-hand and right-hand doors both open the way you picked.
+	 * Tick it only for unusual custom meshes.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Config")
+	bool bInvertSwing = false;
 
 	/** Rotation angle when fully open (degrees). Positive = counter-clockwise from above. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Config", meta = (ClampMin = "0", ClampMax = "180"))
@@ -198,10 +207,9 @@ public:
 	AInteractableDoor* PairedDoor;
 
 	/**
-	 * For double doors: This door's fixed open direction relative to center.
-	 * Set to 1 for left door (swings left/outward), -1 for right door (swings right/outward).
-	 * Only used when OpenDirection is set to a fixed mode or when paired.
-	 * When 0, direction is calculated dynamically from player position.
+	 * For double doors: force the rotation direction. 1 = positive yaw, -1 = negative yaw.
+	 * Overrides OpenDirection and bInvertSwing. Leave at 0 to use OpenDirection
+	 * (which already handles left-hand and right-hand doors).
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Double Door", meta = (ClampMin = "-1", ClampMax = "1"))
 	int32 FixedOpenDirection = 0;
@@ -218,7 +226,7 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Door|State")
 	float CurrentOpenProgress = 0.0f;
 
-	/** Which direction the door is currently opening (1 = forward, -1 = backward) */
+	/** Rotation direction of the current swing (1 = positive yaw, -1 = negative yaw). GetCurrentAngle applies it. */
 	UPROPERTY(BlueprintReadOnly, Category = "Door|State")
 	int32 CurrentOpenDirectionSign = 1;
 
@@ -286,6 +294,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Door")
 	float GetCurrentAngle() const;
 
+	/** Which side the door swings to: 1 = its front (forward/X) side, -1 = its back side. */
+	UFUNCTION(BlueprintPure, Category = "Door")
+	int32 GetSwingSideSign() const { return -PanelSideSign * CurrentOpenDirectionSign; }
+
 	// ============================================
 	// BLUEPRINT EVENTS
 	// ============================================
@@ -350,6 +362,15 @@ protected:
 
 	/** Determine which direction the door should open based on actor position */
 	int32 CalculateOpenDirection(AActor* InteractingActor) const;
+
+	/**
+	 * Which side of the hinge the door's meshes extend to, measured while closed:
+	 * 1 = local +Y, -1 = local -Y. Defaults to -1 when there's no geometry.
+	 */
+	int32 CalculatePanelSideSign() const;
+
+	/** Cached result of CalculatePanelSideSign, refreshed every time the door opens from fully closed */
+	int32 PanelSideSign = -1;
 
 	/** Update the door animation */
 	void UpdateDoorAnimation(float DeltaTime);

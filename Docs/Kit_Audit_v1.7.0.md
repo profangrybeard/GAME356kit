@@ -68,6 +68,7 @@ The Setup Guide says "drag any Blueprint into your level (doors, levers, buttons
 | B12 | **PatrolPath debug lines:** `FlushPersistentDebugLines` wipes every path's lines, so only the last-moved path shows. | `PatrolPath.cpp:64` | Open |
 | B13 | **Enemy chase re-issues MoveToActor every tick.** May cause stutter. **Needs PIE.** | `EnemyAIControllerBase.cpp:205` | Open |
 | B14 | **Propagate links from things that aren't the player** (trigger volume, gate, encounter, pickup) pass a null interactor. A linked Locked door then always refuses, and Away From Player falls back to a fixed direction. | `InteractableBase.cpp:117` | Open |
+| B15 | **Left-hand doors open toward the player.** The swing math assumed every panel extends to local −Y from its hinge, so doors whose panel extends to +Y (kit `doorWooden_left`, and the original Medieval Dungeon left door too) swung the wrong way for Away/Toward/Forward/Backward, and the blocked-door check looked on the wrong side. Found by Tim in PIE. | `InteractableDoor.cpp` CalculateOpenDirection | **Fixed** (1.8.0): the door measures which side of the hinge its meshes are on when it opens from closed, and picks the yaw sign to match. Adds `bInvertSwing` for odd meshes and `GetSwingSideSign()`. The blocked check uses the real swing side. Test `GAME356.Door.SwingDirection` covers 11 cases on both panel orientations. **Needs PIE re-check by Tim.** |
 
 ### C. Usability risks to check in the editor
 

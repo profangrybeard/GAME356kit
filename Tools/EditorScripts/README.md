@@ -16,3 +16,23 @@ Run headless, with the editor closed:
 | `fix_licensed_refs.py` | One-time 1.8.0 fix, safe to re-run. Swaps the Medieval Dungeon meshes in the kit door, prop and torch Blueprints for Epic prototype meshes. |
 
 Before every release, also re-run the third-party source sweep: search the `.uasset` files for import paths that aren't Epic's (see `Docs/Kit_Audit_v1.7.0.md`, section E).
+
+## Automated tests
+
+The C++ automation tests live in `Plugins/GAME356Core/Source/GAME356CoreEditor/Private/Tests/`. Run them after every plugin rebuild:
+
+```
+"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" <path>\GAME356_Kit.uproject -ExecCmds="Automation RunTests GAME356; Quit" -unattended -nullrhi -nosplash -stdout -TestExit="Automation Test Queue Empty"
+```
+
+Look for `Test Completed. Result={Success}` on each `GAME356.*` test.
+
+## Rebuilding the plugin
+
+Close the editor first: it locks the plugin's DLLs.
+
+```
+"C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" UnrealEditor Win64 Development -Project="<path>\GAME356_Kit.uproject" -WaitMutex
+```
+
+Commit the rebuilt `Plugins/GAME356Core/Binaries/Win64/*.dll` and `UnrealEditor.modules` along with the source. Students never compile.

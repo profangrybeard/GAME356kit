@@ -105,6 +105,9 @@ void AInteractableDoor::OpenDoor(AActor* InteractingActor)
 	{
 		// For paired doors or when FixedOpenDirection is set, use the fixed direction
 		// This ensures double doors always open outward from center
+		// Measure which side of the hinge the panel is on while the door is still closed
+		PanelSideSign = CalculatePanelSideSign();
+
 		if (FixedOpenDirection != 0)
 		{
 			CurrentOpenDirectionSign = FixedOpenDirection;
@@ -335,44 +338,60 @@ float AInteractableDoor::GetCurrentAngle() const
 
 int32 AInteractableDoor::CalculateOpenDirection(AActor* InteractingActor) const
 {
+	// Step 1: which side should the panel swing to? 1 = the door's front (forward/X) side, -1 = back side.
+	int32 SwingSide = 1;
+	const bool bActorInFront = InteractingActor &&
+		FVector::DotProduct(InteractingActor->GetActorLocation() - GetActorLocation(), GetActorForwardVector()) > 0;
+
 	switch (OpenDirection)
 	{
 	case EDoorOpenDirection::Forward:
-		return 1;
+		SwingSide = 1;
+		break;
 
 	case EDoorOpenDirection::Backward:
-		return -1;
-
-	case EDoorOpenDirection::BothWays:
-		// Alternate based on current state, or use actor position
-		if (InteractingActor)
-		{
-			FVector ToActor = InteractingActor->GetActorLocation() - GetActorLocation();
-			FVector DoorForward = GetActorForwardVector();
-			return (FVector::DotProduct(ToActor, DoorForward) > 0) ? -1 : 1;
-		}
-		return 1;
+		SwingSide = -1;
+		break;
 
 	case EDoorOpenDirection::TowardPlayer:
-		if (InteractingActor)
-		{
-			FVector ToActor = InteractingActor->GetActorLocation() - GetActorLocation();
-			FVector DoorForward = GetActorForwardVector();
-			return (FVector::DotProduct(ToActor, DoorForward) > 0) ? 1 : -1;
-		}
-		return 1;
+		SwingSide = InteractingActor ? (bActorInFront ? 1 : -1) : 1;
+		break;
 
+	case EDoorOpenDirection::BothWays:
 	case EDoorOpenDirection::AwayFromPlayer:
 	default:
-		if (InteractingActor)
-		{
-			FVector ToActor = InteractingActor->GetActorLocation() - GetActorLocation();
-			FVector DoorForward = GetActorForwardVector();
-			// Open away from player: if player is in front, open backward; if behind, open forward
-			return (FVector::DotProduct(ToActor, DoorForward) > 0) ? -1 : 1;
-		}
+		SwingSide = InteractingActor ? (bActorInFront ? -1 : 1) : 1;
+		break;
+	}
+
+	// Step 2: turn the swing side into a rotation direction.
+	// A positive yaw moves a panel that extends along -Y toward +X, and a panel along +Y toward -X.
+	// So the yaw sign depends on which side of the hinge the panel is on (left-hand vs right-hand doors).
+	int32 YawSign = -PanelSideSign * SwingSide;
+	if (bInvertSwing)
+	{
+		YawSign = -YawSign;
+	}
+	return YawSign;
+}
+
+int32 AInteractableDoor::CalculatePanelSideSign() const
+{
+	// Bounds of everything visible or collidable on this door, in the door's local space.
+	// Only meaningful while closed: once the panel rotates, it sits on the X axis instead.
+	const FBox LocalBounds = CalculateComponentsBoundingBoxInLocalSpace(/*bNonColliding=*/true);
+	if (!LocalBounds.IsValid)
+	{
+		return -1;
+	}
+
+	const double CenterY = LocalBounds.GetCenter().Y;
+	constexpr double Tolerance = 1.0; // cm; a panel centered on the hinge line gives no clear answer
+	if (CenterY > Tolerance)
+	{
 		return 1;
 	}
+	return -1;
 }
 
 void AInteractableDoor::UpdateDoorAnimation(float DeltaTime)
@@ -497,7 +516,7 @@ AActor* AInteractableDoor::GetBlockingActor() const
 	// Offset is in local space, with X being forward (toward swing area)
 	// We flip the offset based on which direction the door opened
 	FVector LocalOffset = BlockingCheckOffset;
-	LocalOffset.X *= CurrentOpenDirectionSign; // Check on the side the door swung to
+	LocalOffset.X *= GetSwingSideSign(); // Check on the side the door swung to
 
 	FVector CheckLocation = GetActorLocation() + GetActorTransform().TransformVector(LocalOffset);
 
