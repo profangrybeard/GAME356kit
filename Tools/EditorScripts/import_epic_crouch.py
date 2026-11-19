@@ -65,8 +65,16 @@ for name in ANIMS:
     tools.import_asset_tasks([imp])
     anim = unreal.load_asset("%s/%s" % (DST, name))
     assert anim and anim.get_editor_property("skeleton") == KIT_SKEL, "import failed or wrong skeleton: " + name
+    # FBX import drops the root motion settings. Epic's walk anims carry forward travel on the root bone;
+    # with root motion enabled (and the ABP on "Root Motion from Montages Only") the root is held at the
+    # capsule and the character movement component moves the capsule, same as the kit's own walk anims.
+    # Without it, the mesh walks out of the capsule and snaps back every loop.
+    AL = unreal.AnimationLibrary
+    AL.set_root_motion_enabled(anim, AL.is_root_motion_enabled(src))
+    AL.set_root_motion_lock_type(anim, AL.get_root_motion_lock_type(src))
+    unreal.EditorAssetLibrary.save_loaded_asset(anim, only_if_is_dirty=False)
     new_anims[name] = anim
-    L("imported %s len=%.2f" % (name, anim.get_play_length()))
+    L("imported %s len=%.2f root_motion=%s" % (name, anim.get_play_length(), AL.is_root_motion_enabled(anim)))
 
 # 2. BS_Crouch on the kit skeleton.
 #    ABP_Manny_Combat's BS_Crouch state feeds Ground Speed into BOTH blend space inputs, so the
@@ -87,12 +95,22 @@ for i in (0, 1):
     params[i].set_editor_property("min", 0.0)
     params[i].set_editor_property("max", SPEED)
 bs.set_editor_property("blend_parameters", params)
+# Play the walk at the rate that makes its steps match CrouchSpeed: the anim's own root travel per
+# second vs 250 (about 294 cm/s -> 0.85x), so the feet don't slide.
+walk = new_anims["MM_Unarmed_Crouch_Walk_Fwd"]
+n = unreal.AnimationLibrary.get_num_frames(walk)
+first, last = unreal.AnimationLibrary.get_bone_poses_for_frame(walk, ["root"], 0, False)[0], \
+              unreal.AnimationLibrary.get_bone_poses_for_frame(walk, ["root"], n - 1, False)[0]
+anim_speed = (last.translation - first.translation).length() / max(walk.get_play_length(), 0.01)
+walk_rate = SPEED / anim_speed if anim_speed > 1.0 else 1.0
+L("crouch walk native speed %.0f cm/s -> rate %.2f" % (anim_speed, walk_rate))
 samples = []
-for anim_name, x, y in (("MM_Unarmed_Crouch_Idle", 0.0, 0.0), ("MM_Unarmed_Crouch_Idle", SPEED, 0.0),
-                        ("MM_Unarmed_Crouch_Walk_Fwd", 0.0, SPEED), ("MM_Unarmed_Crouch_Walk_Fwd", SPEED, SPEED)):
+for anim_name, x, y, rate in (("MM_Unarmed_Crouch_Idle", 0.0, 0.0, 1.0), ("MM_Unarmed_Crouch_Idle", SPEED, 0.0, 1.0),
+                              ("MM_Unarmed_Crouch_Walk_Fwd", 0.0, SPEED, walk_rate), ("MM_Unarmed_Crouch_Walk_Fwd", SPEED, SPEED, walk_rate)):
     ns = unreal.BlendSample()
     ns.set_editor_property("animation", new_anims[anim_name])
     ns.set_editor_property("sample_value", unreal.Vector(x, y, 0.0))
+    ns.set_editor_property("rate_scale", rate)
     samples.append(ns)
 bs.set_editor_property("sample_data", samples)
 # Python edits don't rebuild the blend triangles; without them the blend space outputs nothing (T-pose).
