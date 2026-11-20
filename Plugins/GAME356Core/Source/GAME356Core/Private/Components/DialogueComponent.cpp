@@ -76,6 +76,7 @@ void UDialogueComponent::SelectChoice(int32 ChoiceIndex)
 	// Apply consequences: activate/deactivate linked interactable
 	if (Choice.LinkedInteractable)
 	{
+		Choice.LinkedInteractable->SetLastInteractor(CurrentInitiator.Get());
 		Choice.LinkedInteractable->SetActive(!Choice.bDeactivateLinked);
 	}
 

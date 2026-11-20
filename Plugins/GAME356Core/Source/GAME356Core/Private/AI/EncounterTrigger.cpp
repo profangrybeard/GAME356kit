@@ -4,6 +4,7 @@
 #include "Components/HealthComponent.h"
 #include "GameFramework/Pawn.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
 
 AEncounterTrigger::AEncounterTrigger()
 {
@@ -86,7 +87,12 @@ void AEncounterTrigger::StartEncounter()
 	// Disable trigger volume — encounter already started
 	TriggerBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	// Activate linked interactables (e.g., lock doors)
+	if (bSealLinkedDoors)
+	{
+		SealLinkedDoors();
+	}
+
+	// Turn on linked interactables that aren't doors (e.g., torches)
 	if (bActivateLinkedOnStart)
 	{
 		SetActive(true);
@@ -184,6 +190,57 @@ void AEncounterTrigger::ClearEncounter()
 		SetActive(false);
 	}
 
+	ReleaseLinkedDoors();
+
 	OnEncounterCleared();
 	PlayInteractableSound(DeactivateSound);
+}
+
+bool AEncounterTrigger::ShouldSyncLinked(const AInteractableBase* Linked) const
+{
+	// A door treats "on" as open, which is backwards for an encounter. Doors are handled by
+	// SealLinkedDoors / ReleaseLinkedDoors instead.
+	return !Linked->IsA<AInteractableDoor>();
+}
+
+void AEncounterTrigger::SealLinkedDoors()
+{
+	SealedDoorLockTypes.Empty();
+	for (AInteractableBase* Linked : LinkedInteractables)
+	{
+		AInteractableDoor* Door = Cast<AInteractableDoor>(Linked);
+		if (!Door || Door->GetLockType() == EDoorLockType::Decorative)
+		{
+			continue;
+		}
+		SealedDoorLockTypes.Add(Door, Door->GetLockType());
+		Door->SetLockType(EDoorLockType::Barred);
+		Door->CloseWhenClear();
+	}
+}
+
+void AEncounterTrigger::ReleaseLinkedDoors()
+{
+	for (const TPair<TWeakObjectPtr<AInteractableDoor>, EDoorLockType>& Sealed : SealedDoorLockTypes)
+	{
+		if (AInteractableDoor* Door = Sealed.Key.Get())
+		{
+			Door->SetLockType(Sealed.Value);
+		}
+	}
+	SealedDoorLockTypes.Empty();
+
+	if (bOpenLinkedDoorsOnClear)
+	{
+		// Open away from the player, like a door they opened themselves
+		AActor* Player = UGameplayStatics::GetPlayerPawn(this, 0);
+		for (AInteractableBase* Linked : LinkedInteractables)
+		{
+			AInteractableDoor* Door = Cast<AInteractableDoor>(Linked);
+			if (Door && Door->GetLockType() != EDoorLockType::Decorative)
+			{
+				Door->OpenDoor(Player);
+			}
+		}
+	}
 }

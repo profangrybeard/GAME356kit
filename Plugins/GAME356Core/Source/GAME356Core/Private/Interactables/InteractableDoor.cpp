@@ -84,6 +84,9 @@ bool AInteractableDoor::CanInteract_Implementation(AActor* InteractingActor) con
 
 void AInteractableDoor::OpenDoor(AActor* InteractingActor)
 {
+	// Opening wins over any pending CloseWhenClear
+	CancelCloseRetry();
+
 	// Already fully open?
 	if (DoorState == EDoorState::Open)
 	{
@@ -466,8 +469,89 @@ void AInteractableDoor::ReportDoorState(bool bNowOpen)
 	// A master in default (mirror) link mode can set bIsActive on a door without moving it, so the
 	// flag may already read "open" on a closed door. The door physically reaching open/closed is the
 	// truth, so force the change through even if the flag already matches.
+	// A door that finished opening while a close is pending (blocked, retrying) is about to close
+	// again. Don't announce "open" and flip linked interactables back.
+	if (bNowOpen && bWantsClose)
+	{
+		return;
+	}
+
+	TGuardValue<bool> ReportingGuard(bIsReportingState, true);
 	bIsActive = !bNowOpen;
 	SetActive(bNowOpen);
+}
+
+void AInteractableDoor::OnStateChanged_Implementation(bool bNewActive)
+{
+	Super::OnStateChanged_Implementation(bNewActive); // activate/deactivate sounds
+
+	// Our own finished open/close is being announced: nothing to do
+	if (bIsReportingState)
+	{
+		return;
+	}
+
+	// Something else (a linked lever, sequence gate, dialogue choice, Blueprint SetActive) set our state.
+	// "On" means open. A link is the mechanism, so it works on Locked and Barred doors too.
+	// Decorative doors never open.
+	if (LockType == EDoorLockType::Decorative)
+	{
+		return;
+	}
+
+	if (bNewActive)
+	{
+		CancelCloseRetry();
+		if (DoorState != EDoorState::Open && DoorState != EDoorState::Opening)
+		{
+			OpenDoor(LastInteractor.Get());
+		}
+	}
+	else if (DoorState != EDoorState::Closed && DoorState != EDoorState::Closing)
+	{
+		CloseWhenClear();
+	}
+}
+
+void AInteractableDoor::CloseWhenClear()
+{
+	CloseDoor();
+	if (DoorState == EDoorState::Closed || DoorState == EDoorState::Closing)
+	{
+		CancelCloseRetry();
+		return;
+	}
+
+	// Something is in the doorway. Try again shortly.
+	bWantsClose = true;
+	if (!GetWorldTimerManager().IsTimerActive(CloseRetryTimerHandle))
+	{
+		GetWorldTimerManager().SetTimer(CloseRetryTimerHandle, this, &AInteractableDoor::RetryClose, 0.25f, /*bLoop=*/true);
+	}
+}
+
+void AInteractableDoor::RetryClose()
+{
+	if (!bWantsClose)
+	{
+		CancelCloseRetry();
+		return;
+	}
+
+	CloseDoor();
+	if (DoorState == EDoorState::Closed || DoorState == EDoorState::Closing)
+	{
+		CancelCloseRetry();
+	}
+}
+
+void AInteractableDoor::CancelCloseRetry()
+{
+	bWantsClose = false;
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(CloseRetryTimerHandle);
+	}
 }
 
 bool AInteractableDoor::IsAreaClearForClose() const

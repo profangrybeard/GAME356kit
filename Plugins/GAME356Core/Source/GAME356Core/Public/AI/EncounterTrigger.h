@@ -6,6 +6,7 @@
 #include "Interactables/InteractableBase.h"
 #include "Components/BoxComponent.h"
 #include "AI/EnemyCharacterBase.h"
+#include "Interactables/InteractableDoor.h"
 #include "EncounterTrigger.generated.h"
 
 /**
@@ -15,10 +16,11 @@
  * "Player enters area → enemies spawn → kill them all → door unlocks."
  *
  * How linking works:
- * - When the encounter STARTS, SetActive(true) fires → linked interactables activate
- *   (e.g., doors lock via OnLinkedStateChanged)
- * - When the encounter is CLEARED, SetActive(false) fires → linked interactables deactivate
- *   (e.g., doors unlock)
+ * - Linked DOORS are handled by the two door settings below: Seal Linked Doors closes and bars them
+ *   while the fight is on and puts their lock back when it's cleared; Open Linked Doors On Clear
+ *   swings them open at the end.
+ * - Everything else linked (lights, traps...) turns ON when the encounter starts and OFF when it's
+ *   cleared (bActivateLinkedOnStart / bDeactivateLinkedOnClear).
  *
  * Students: Place in level → set EnemyClass (your BP child of EnemyCharacterBase) →
  * set EnemyCount → position SpawnPoint children → add doors to LinkedInteractables. Done.
@@ -59,11 +61,23 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Encounter|Trigger", meta = (EditCondition = "bActivateOnOverlap"))
 	FVector TriggerExtent = FVector(200.0f, 200.0f, 200.0f);
 
-	/** If true, linked interactables activate when the encounter starts (e.g., lock doors) */
+	/**
+	 * Close and bar linked doors when the encounter starts, and put each door's lock back the way it
+	 * was when it's cleared. If the player is standing in a doorway, that door bars at once and closes
+	 * as soon as the doorway is clear.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Encounter|Linking")
+	bool bSealLinkedDoors = true;
+
+	/** Open linked doors when the encounter is cleared ("kill everything, then the gate opens") */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Encounter|Linking")
+	bool bOpenLinkedDoorsOnClear = false;
+
+	/** If true, linked interactables that aren't doors turn on when the encounter starts (e.g., torches light) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Encounter|Linking")
 	bool bActivateLinkedOnStart = true;
 
-	/** If true, linked interactables deactivate when the encounter is cleared (e.g., unlock doors) */
+	/** If true, linked interactables that aren't doors turn off when the encounter is cleared */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Encounter|Linking")
 	bool bDeactivateLinkedOnClear = true;
 
@@ -120,6 +134,9 @@ protected:
 	virtual bool CanInteract_Implementation(AActor* InteractingActor) const override;
 	virtual void OnInteract_Implementation(AActor* InteractingActor) override;
 
+	/** Doors are handled by Seal Linked Doors / Open Linked Doors On Clear, not by on/off linking */
+	virtual bool ShouldSyncLinked(const AInteractableBase* Linked) const override;
+
 	/** Trigger volume for overlap activation */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Encounter")
 	UBoxComponent* TriggerBox;
@@ -131,6 +148,15 @@ protected:
 
 private:
 	void SpawnEnemies();
+
+	/** Close and bar linked doors, remembering their lock types */
+	void SealLinkedDoors();
+
+	/** Restore sealed doors' lock types and open doors if configured */
+	void ReleaseLinkedDoors();
+
+	/** Lock types of the doors this encounter sealed, restored on clear */
+	TMap<TWeakObjectPtr<AInteractableDoor>, EDoorLockType> SealedDoorLockTypes;
 
 	/** Ends the encounter: unlocks linked interactables (if configured), fires OnEncounterCleared, plays the clear sound */
 	void ClearEncounter();

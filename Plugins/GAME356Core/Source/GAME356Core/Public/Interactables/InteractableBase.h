@@ -228,4 +228,11 @@ protected:
 	 * other forever. Cleared after this one's next state change, or when the player interacts directly.
 	 */
 	TWeakObjectPtr<AInteractableBase> LinkMaster;
+
+	/**
+	 * Whether SyncLinkedInteractables should drive this linked interactable. Subclasses can opt
+	 * some links out and handle them their own way (an encounter seals its doors instead of
+	 * opening them). Default: every link is synced.
+	 */
+	virtual bool ShouldSyncLinked(const AInteractableBase* Linked) const { return true; }
 };

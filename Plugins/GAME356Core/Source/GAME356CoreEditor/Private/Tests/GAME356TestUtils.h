@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/WorldSettings.h"
+#include "TimerManager.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -49,6 +50,13 @@ namespace GAME356Tests
 	inline void TickActor(AActor* Actor, float DeltaSeconds)
 	{
 		Actor->Tick(DeltaSeconds);
+	}
+
+	/** Advance the world's timers. The timer manager only ticks once per engine frame, so step the frame counter. */
+	inline void TickTimers(UWorld* World, float DeltaSeconds)
+	{
+		++GFrameCounter;
+		World->GetTimerManager().Tick(DeltaSeconds);
 	}
 }
 

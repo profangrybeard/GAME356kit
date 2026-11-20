@@ -246,6 +246,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Door")
 	void CloseDoor();
 
+	/**
+	 * Close the door, and if something is standing in the way, keep trying until it can.
+	 * Used when a linked lever, gate, dialogue choice or encounter closes the door. Opening the door cancels it.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Door")
+	void CloseWhenClear();
+
 	/** Toggle between open and closed. */
 	UFUNCTION(BlueprintCallable, Category = "Door")
 	void ToggleDoor(AActor* InteractingActor = nullptr);
@@ -360,6 +367,9 @@ protected:
 	virtual void OnInteract_Implementation(AActor* InteractingActor) override;
 	virtual bool CanInteract_Implementation(AActor* InteractingActor) const override;
 
+	/** Something linked (lever, sequence gate, dialogue choice) turned this door on or off: open or close to match */
+	virtual void OnStateChanged_Implementation(bool bNewActive) override;
+
 	/** Determine which direction the door should open based on actor position */
 	int32 CalculateOpenDirection(AActor* InteractingActor) const;
 
@@ -410,4 +420,13 @@ private:
 
 	// Interaction cooldown tracking
 	float LastInteractionTime = -1.0f;
+
+	// True while ReportDoorState is announcing a finished open/close, so OnStateChanged doesn't act on it
+	bool bIsReportingState = false;
+
+	// CloseWhenClear: a close is wanted but was blocked, retry on a timer
+	bool bWantsClose = false;
+	FTimerHandle CloseRetryTimerHandle;
+	void RetryClose();
+	void CancelCloseRetry();
 };

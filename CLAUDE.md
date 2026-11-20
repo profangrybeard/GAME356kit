@@ -77,8 +77,8 @@ Blueprint events students can override: OnInteract, CanInteract, OnStateChanged,
 
 Linking lets one interactable drive others with no Blueprint.
 
-- **Default:** linked interactables copy the master's on/off state. Good for lights that turn on together.
-- **bPropagateInteractionToLinked ticked:** each linked interactable runs its own interaction instead. A linked door opens or closes, a linked trap arms or disarms, a locked linked door checks the player for its key. Use this when a lever or button should operate a door. (Fixed in 1.6.2. In earlier versions this setting did nothing.)
+- **Default:** linked interactables copy the master's on/off state. Good for lights that turn on together. **A door treats "on" as open:** link a lever, button, sequence gate or dialogue choice to a door and the door opens when it turns on and closes when it turns off. This works on Locked and Barred doors too (the link is the mechanism), but never on Decorative ones. Use this when a lever or button should operate a door.
+- **bPropagateInteractionToLinked ticked:** each linked interactable runs its own interaction instead. A linked door opens or closes, a linked trap arms or disarms, a locked linked door checks the player for its key. Use this when a locked door should still need its key. It's a toggle, so a lever and door can drift out of step; for a plain lever-and-door, leave it off.
 - **Links don't chain.** If A links B and B links C, changing A updates B but not C. Link A to both B and C instead.
 
 ### Interactable types
@@ -110,13 +110,13 @@ Auto-created on the player. Holds items with quantities. Functions: AddItem, Rem
 - **NavMesh is required.** Place a NavMeshBoundsVolume over the whole playable area. Press P in the viewport to check it (green means walkable). Floors need collision.
 - **EnemyCharacterBase:** make a Blueprint child in your folder. Settings: MeleeDamage, AttackRange, AttackCooldown, PatrolSpeed, ChaseSpeed, PatrolPath, and MaxHealth on its HealthComponent.
 - **PatrolPath:** place it, add child Scene Components as waypoints. bLoopPath loops or ping-pongs.
-- **EncounterTrigger:** player walks in, enemies spawn, kill them all, linked doors unlock. Settings: EnemyClass, EnemyCount, SpawnPoints (child components), bActivateOnOverlap, TriggerExtent, bActivateLinkedOnStart (lock doors when it starts), bDeactivateLinkedOnClear (unlock them when cleared). A disabled encounter (bIsEnabled off) won't start. If no enemies can spawn, it clears immediately and logs a warning instead of locking you in.
+- **EncounterTrigger:** player walks in, enemies spawn, kill them all, linked doors unlock. Settings: EnemyClass, EnemyCount, SpawnPoints (child components), bActivateOnOverlap, TriggerExtent. Linked doors: Seal Linked Doors (on by default: they close and bar when the fight starts and go back to their own lock setting when it's cleared; a player standing in the doorway can't get out, the door closes once the doorway is clear) and Open Linked Doors On Clear (off by default). Other linked things (torches, traps) turn on at the start and off when cleared (bActivateLinkedOnStart, bDeactivateLinkedOnClear). A disabled encounter (bIsEnabled off) won't start. If no enemies can spawn, it clears immediately and logs a warning instead of locking you in.
 - **HealthComponent:** add to any actor for health, damage and death. Traps damage enemies too.
 - Enemy sight range and vision cone are set on the AI controller class, not per enemy.
 
 ### Dialogue (DialogueComponent, InteractableDialogue)
 
-One page of text with player choices. SpeakerName, BodyText, Portrait, Choices. Each choice can require a flag to appear, set a flag when chosen, and activate or deactivate a linked interactable. bIsRepeatable controls whether it can be opened again.
+One page of text with player choices. SpeakerName, BodyText, Portrait, Choices. Each choice can require a flag to appear, set a flag when chosen, and activate or deactivate a linked interactable (a linked door opens or closes). bIsRepeatable controls whether it can be opened again.
 
 The player can only interact with actors built on InteractableBase. To make a character talk, use an InteractableDialogue next to it, or a Blueprint that calls StartDialogue.
 
@@ -136,7 +136,7 @@ Crouch, jump, WalkSpeed, CrouchSpeed, JumpStrength. Auto-creates KeyInventory, H
 |---|---|
 | No player spawns, or the wrong character | Level isn't using BP_GAME356_GameMode |
 | Enemies stand still | No NavMeshBoundsVolume, or floors without collision |
-| Lever is linked to a door but the door doesn't move | Tick bPropagateInteractionToLinked on the lever |
+| Lever is linked to a door but the door doesn't move | The door is Decorative, or the kit is older than 1.8.0 (there, tick bPropagateInteractionToLinked on the lever) |
 | Locked door won't open | RequiredKeyTag doesn't exactly match the pickup's KeyTag |
 | Changes disappeared after an update | They were made inside _Core, _Kit or Plugins |
 | Unreal asks to rebuild modules on open | Wrong engine version. Use the version in the setup guide. Don't click rebuild without asking the professor. |

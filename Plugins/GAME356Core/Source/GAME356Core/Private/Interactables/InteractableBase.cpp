@@ -111,7 +111,7 @@ void AInteractableBase::SyncLinkedInteractables()
 	{
 		// Skip the master that drove this change: it's already in the new state, and
 		// propagating back would bounce the two back and forth forever
-		if (Linked && Linked != this && Linked != LinkMaster.Get())
+		if (Linked && Linked != this && Linked != LinkMaster.Get() && ShouldSyncLinked(Linked))
 		{
 			// Set the linked interactable's syncing flag to prevent it from syncing back
 			Linked->bIsSyncingLinked = true;
@@ -128,6 +128,8 @@ void AInteractableBase::SyncLinkedInteractables()
 			// Otherwise just sync the active state
 			else if (Linked->bIsActive != bIsActive)
 			{
+				// Pass the player along so a linked door opens away from them
+				Linked->SetLastInteractor(LastInteractor.Get());
 				Linked->bIsActive = bIsActive;
 				Linked->OnStateChanged(bIsActive);
 
