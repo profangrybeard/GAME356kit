@@ -89,6 +89,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "AI|State")
 	int32 CurrentPatrolIndex = 0;
 
+	/** Which way this enemy is walking a ping-pong patrol path: 1 = forward, -1 = back */
+	UPROPERTY(BlueprintReadOnly, Category = "AI|State")
+	int32 CurrentPatrolDirection = 1;
+
 	// ============================================
 	// FUNCTIONS
 	// ============================================

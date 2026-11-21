@@ -27,6 +27,12 @@ int32 APatrolPath::GetNumPatrolPoints() const
 
 int32 APatrolPath::GetNextIndex(int32 CurrentIndex) const
 {
+	int32 Forward = 1;
+	return AdvanceIndex(CurrentIndex, Forward);
+}
+
+int32 APatrolPath::AdvanceIndex(int32 CurrentIndex, int32& Direction) const
+{
 	const int32 Num = PatrolPoints.Num();
 	if (Num <= 1)
 	{
@@ -35,20 +41,23 @@ int32 APatrolPath::GetNextIndex(int32 CurrentIndex) const
 
 	if (bLoopPath)
 	{
-		return (CurrentIndex + 1) % Num;
+		return (FMath::Max(CurrentIndex, 0) + 1) % Num;
 	}
 
-	// Ping-pong: reverse at endpoints
-	int32 NextIndex = CurrentIndex + PingPongDirection;
+	// Ping-pong: walk in Direction, turn around at either end
+	Direction = (Direction < 0) ? -1 : 1;
+	int32 NextIndex = FMath::Clamp(CurrentIndex, 0, Num - 1) + Direction;
 	if (NextIndex >= Num)
 	{
+		Direction = -1;
 		NextIndex = Num - 2;
 	}
 	else if (NextIndex < 0)
 	{
+		Direction = 1;
 		NextIndex = 1;
 	}
-	return FMath::Clamp(NextIndex, 0, Num - 1);
+	return NextIndex;
 }
 
 void APatrolPath::OnConstruction(const FTransform& Transform)

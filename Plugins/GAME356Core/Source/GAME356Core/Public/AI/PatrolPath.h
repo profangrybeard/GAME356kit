@@ -55,14 +55,18 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Patrol")
 	int32 GetNumPatrolPoints() const;
 
-	/** Get the next patrol index, handling loop/ping-pong */
+	/**
+	 * Get the next patrol index, handling loop and ping-pong. For ping-pong, pass in the direction the
+	 * walker is going (1 = forward, -1 = back); it flips when the walker reaches either end. Keep one
+	 * Direction per walker, so several enemies can share one path.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Patrol")
+	int32 AdvanceIndex(int32 CurrentIndex, UPARAM(ref) int32& Direction) const;
+
+	/** Get the next patrol index. For a ping-pong path this assumes the walker is going forward; use Advance Index instead. */
 	UFUNCTION(BlueprintPure, Category = "Patrol")
 	int32 GetNextIndex(int32 CurrentIndex) const;
 
 protected:
 	virtual void OnConstruction(const FTransform& Transform) override;
-
-private:
-	/** Current direction for ping-pong traversal: 1 = forward, -1 = reverse */
-	int32 PingPongDirection = 1;
 };

@@ -371,7 +371,7 @@ void AEnemyAIControllerBase::OnPatrolWaitFinished()
 	}
 
 	// Advance to next waypoint
-	CurrentPatrolIndex = ControlledEnemy->PatrolPath->GetNextIndex(CurrentPatrolIndex);
+	CurrentPatrolIndex = ControlledEnemy->PatrolPath->AdvanceIndex(CurrentPatrolIndex, CurrentPatrolDirection);
 	MoveToPatrolPoint();
 }
 
