@@ -143,6 +143,9 @@ public:
 	/**
 	 * Spawn an item back into the world at the given location.
 	 * Removes one from inventory. Requires ItemClass to be set on the entry.
+	 * The spawned item gets this entry's ItemTag, DisplayName and Icon, and a Quantity of 1,
+	 * so picking it up again gives back exactly what was dropped. Other per-instance changes
+	 * made in the level (a different mesh, say) are not kept: it spawns from ItemClass.
 	 * @param ItemTag Which item to spawn
 	 * @param SpawnTransform Where to place it in the world
 	 * @return The spawned actor, or nullptr if failed (no item, no class, quantity 0)

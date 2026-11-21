@@ -135,41 +135,49 @@ void UInventoryComponent::ClearInventory()
 
 AActor* UInventoryComponent::SpawnItem(FName ItemTag, FTransform SpawnTransform)
 {
-	int32 Index = FindItemIndex(ItemTag);
-	if (Index == INDEX_NONE)
+	const int32 Index = FindItemIndex(ItemTag);
+	if (Index == INDEX_NONE || !Items[Index].ItemClass || !GetWorld())
+	{
+		return nullptr; // Not held, or no class to spawn
+	}
+
+	// Copy the entry: RemoveItem below can delete it from the array.
+	const FInventoryEntry Entry = Items[Index];
+
+	// Spawn deferred so the item's settings are filled in from the inventory entry before its
+	// BeginPlay runs. The class defaults alone would give the wrong tag, quantity and name.
+	AActor* SpawnedActor = GetWorld()->SpawnActorDeferred<AActor>(
+		Entry.ItemClass, SpawnTransform, nullptr, nullptr,
+		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+	if (!SpawnedActor)
 	{
 		return nullptr;
 	}
 
-	if (!Items[Index].ItemClass)
+	// One unit leaves the inventory, so the dropped item carries exactly one.
+	AInteractableInventoryItem* InventoryItem = Cast<AInteractableInventoryItem>(SpawnedActor);
+	if (InventoryItem)
 	{
-		return nullptr; // No class set — can't spawn
+		InventoryItem->ItemTag = Entry.ItemTag;
+		InventoryItem->Quantity = 1;
+		if (!Entry.DisplayName.IsEmpty())
+		{
+			InventoryItem->ItemDisplayName = Entry.DisplayName;
+		}
+		if (Entry.Icon)
+		{
+			InventoryItem->ItemIcon = Entry.Icon;
+		}
 	}
 
-	// Spawn the actor
-	FActorSpawnParameters SpawnParams;
-	SpawnParams.SpawnCollisionHandlingOverride =
-		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	SpawnedActor->FinishSpawning(SpawnTransform);
 
-	AActor* SpawnedActor = GetWorld()->SpawnActor<AActor>(
-		Items[Index].ItemClass,
-		SpawnTransform,
-		SpawnParams
-	);
+	RemoveItem(ItemTag, 1);
 
-	if (SpawnedActor)
+	if (InventoryItem)
 	{
-		// Remove one from inventory
-		RemoveItem(ItemTag, 1);
-
-		// If it's an inventory item, reset it so it can be collected again
-		AInteractableInventoryItem* InventoryItem =
-			Cast<AInteractableInventoryItem>(SpawnedActor);
-		if (InventoryItem)
-		{
-			InventoryItem->ResetCollectionState();
-			InventoryItem->OnProduced(GetOwner());
-		}
+		InventoryItem->ResetCollectionState();
+		InventoryItem->OnProduced(GetOwner());
 	}
 
 	return SpawnedActor;
