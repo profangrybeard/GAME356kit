@@ -121,7 +121,7 @@ public:
 	UFUNCTION(BlueprintImplementableEvent, Category = "Encounter|Events")
 	void OnEnemySpawned(AEnemyCharacterBase* Enemy);
 
-	/** Called when an enemy is killed */
+	/** Called when an enemy is killed, or removed from the world some other way (falling out of the world, Destroy()) */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Encounter|Events")
 	void OnEnemyKilled(AEnemyCharacterBase* Enemy, int32 Remaining);
 
@@ -163,4 +163,14 @@ private:
 
 	UFUNCTION()
 	void OnSpawnedEnemyDied(AActor* DeadActor, AActor* Killer);
+
+	/** An enemy removed from the world without dying (fell out of the world, Destroy() in Blueprint) still counts as gone */
+	UFUNCTION()
+	void OnSpawnedEnemyDestroyed(AActor* DestroyedActor);
+
+	/** Counts one enemy as gone, once, however it left. Clears the encounter when none are left. */
+	void HandleEnemyGone(AActor* Enemy);
+
+	/** Enemies already counted as gone, so dying and then being destroyed only counts once */
+	TSet<TWeakObjectPtr<AActor>> GoneEnemies;
 };

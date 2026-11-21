@@ -108,6 +108,7 @@ void AEncounterTrigger::SpawnEnemies()
 {
 	EnemiesRemaining = EnemyCount;
 	SpawnedEnemies.Empty();
+	GoneEnemies.Empty();
 
 	for (int32 i = 0; i < EnemyCount; ++i)
 	{
@@ -144,6 +145,7 @@ void AEncounterTrigger::SpawnEnemies()
 			{
 				Enemy->HealthComp->OnActorDied.AddDynamic(this, &AEncounterTrigger::OnSpawnedEnemyDied);
 			}
+			Enemy->OnDestroyed.AddDynamic(this, &AEncounterTrigger::OnSpawnedEnemyDestroyed);
 
 			OnEnemySpawned(Enemy);
 		}
@@ -165,10 +167,34 @@ void AEncounterTrigger::SpawnEnemies()
 
 void AEncounterTrigger::OnSpawnedEnemyDied(AActor* DeadActor, AActor* Killer)
 {
-	EnemiesRemaining = FMath::Max(0, EnemiesRemaining - 1);
+	HandleEnemyGone(DeadActor);
+}
 
-	AEnemyCharacterBase* DeadEnemy = Cast<AEnemyCharacterBase>(DeadActor);
-	OnEnemyKilled(DeadEnemy, EnemiesRemaining);
+void AEncounterTrigger::OnSpawnedEnemyDestroyed(AActor* DestroyedActor)
+{
+	// Don't react while the level itself is shutting down
+	if (IsActorBeingDestroyed() || !GetWorld() || GetWorld()->bIsTearingDown)
+	{
+		return;
+	}
+	HandleEnemyGone(DestroyedActor);
+}
+
+void AEncounterTrigger::HandleEnemyGone(AActor* Enemy)
+{
+	if (!bEncounterActive || !Enemy)
+	{
+		return;
+	}
+	bool bAlreadyGone = false;
+	GoneEnemies.Add(Enemy, &bAlreadyGone);
+	if (bAlreadyGone)
+	{
+		return; // Died first, now being destroyed: already counted
+	}
+
+	EnemiesRemaining = FMath::Max(0, EnemiesRemaining - 1);
+	OnEnemyKilled(Cast<AEnemyCharacterBase>(Enemy), EnemiesRemaining);
 
 	if (EnemiesRemaining <= 0)
 	{
