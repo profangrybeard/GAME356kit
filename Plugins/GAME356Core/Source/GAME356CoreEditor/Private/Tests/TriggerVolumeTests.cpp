@@ -2,8 +2,8 @@
 //
 // Trigger volumes with an ActivationDelay (audit item B7). While Inside Only: the player must stay
 // inside for the whole delay, and leaving early cancels it. Enter / Exit: entering commits, so the
-// volume still turns on after the delay but goes straight back off if nobody is inside. Neither
-// mode stays on with nobody inside.
+// volume still turns on after the delay, stays on for MinimumOnTime so linked things visibly react,
+// then turns back off if nobody is inside. Neither mode stays on with nobody inside.
 
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
@@ -93,9 +93,17 @@ bool FGAME356TriggerDelayTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Player is inside the volume"), Volume->IsOverlappingActor(Player));
 		Wait(World, 0.5f);
 		MoveTo(Player, Outside);
-		Wait(World, 2.0f);
+		Wait(World, 0.7f); // delay (1 s) has ended, MinimumOnTime (1 s) has not
+		TestTrue(TEXT("Enter / Exit: entering commits, so it turns on after the delay"), Volume->bIsActive);
+		GAME356Tests::TickActor(Door, 0.25f);
+		TestTrue(TEXT("Enter / Exit: the linked door is visibly opening"), Door->CurrentOpenProgress > 0.0f);
+		Wait(World, 1.5f);
 		TestFalse(TEXT("Enter / Exit: doesn't stay on with nobody inside"), Volume->bIsActive);
-		TestFalse(TEXT("Enter / Exit: entering commits, so the linked door still reacted"), Door->IsFullyClosed());
+		for (int32 i = 0; i < 4; ++i)
+		{
+			GAME356Tests::TickActor(Door, 0.5f);
+		}
+		TestTrue(TEXT("Enter / Exit: the linked door closes again"), Door->IsFullyClosed());
 
 		MoveTo(Player, Center);
 		TestTrue(TEXT("Player is inside the volume"), Volume->IsOverlappingActor(Player));

@@ -39,6 +39,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lever")
 	UCurveFloat* AnimationCurve;
 
+	/**
+	 * Keep this lever matched to the doors it's linked to. If a linked door is opened or closed some
+	 * other way (the player uses it by hand, it auto-closes, an encounter seals it), the lever moves
+	 * to match once the door finishes, and its other linked interactables follow. Without this, the
+	 * next pull would do nothing. Only applies when Propagate Interaction To Linked is off.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lever")
+	bool bFollowLinkedDoors = true;
+
 	// ============================================
 	// RUNTIME STATE
 	// ============================================
@@ -80,7 +89,12 @@ public:
 	void OnLeverAnimationFinished(bool bIsNowOn);
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
+
+	/** A linked door changed state (see bFollowLinkedDoors) */
+	UFUNCTION()
+	void OnLinkedDoorStateChanged(bool bDoorOpen);
 	virtual void OnStateChanged_Implementation(bool bNewActive) override;
 
 private:

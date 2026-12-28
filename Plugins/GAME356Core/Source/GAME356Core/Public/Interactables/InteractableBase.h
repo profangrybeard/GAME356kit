@@ -235,4 +235,12 @@ protected:
 	 * opening them). Default: every link is synced.
 	 */
 	virtual bool ShouldSyncLinked(const AInteractableBase* Linked) const { return true; }
+
+	/**
+	 * C++ side of a state change. Runs just before the OnStateChanged Blueprint event, from SetActive
+	 * and when a linked master changes this interactable. Built-in behavior that must keep working
+	 * goes here (a door opening when it's turned on), so a Blueprint that overrides OnStateChanged
+	 * without calling the parent can't switch it off.
+	 */
+	virtual void NativeOnStateChanged(bool bNewActive) {}
 };

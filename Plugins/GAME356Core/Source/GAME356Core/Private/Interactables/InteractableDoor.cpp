@@ -481,9 +481,9 @@ void AInteractableDoor::ReportDoorState(bool bNowOpen)
 	SetActive(bNowOpen);
 }
 
-void AInteractableDoor::OnStateChanged_Implementation(bool bNewActive)
+void AInteractableDoor::NativeOnStateChanged(bool bNewActive)
 {
-	Super::OnStateChanged_Implementation(bNewActive); // activate/deactivate sounds
+	Super::NativeOnStateChanged(bNewActive);
 
 	// Our own finished open/close is being announced: nothing to do
 	if (bIsReportingState)

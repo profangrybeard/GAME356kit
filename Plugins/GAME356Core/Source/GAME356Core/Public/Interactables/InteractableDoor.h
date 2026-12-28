@@ -367,8 +367,12 @@ protected:
 	virtual void OnInteract_Implementation(AActor* InteractingActor) override;
 	virtual bool CanInteract_Implementation(AActor* InteractingActor) const override;
 
-	/** Something linked (lever, sequence gate, dialogue choice) turned this door on or off: open or close to match */
-	virtual void OnStateChanged_Implementation(bool bNewActive) override;
+	/**
+	 * Something linked (lever, sequence gate, dialogue choice) turned this door on or off: open or close to match.
+	 * Lives here, not in the OnStateChanged Blueprint event, so a Blueprint door that overrides
+	 * OnStateChanged still follows its links.
+	 */
+	virtual void NativeOnStateChanged(bool bNewActive) override;
 
 	/** Determine which direction the door should open based on actor position */
 	int32 CalculateOpenDirection(AActor* InteractingActor) const;
@@ -421,7 +425,7 @@ private:
 	// Interaction cooldown tracking
 	float LastInteractionTime = -1.0f;
 
-	// True while ReportDoorState is announcing a finished open/close, so OnStateChanged doesn't act on it
+	// True while ReportDoorState is announcing a finished open/close, so NativeOnStateChanged doesn't act on it
 	bool bIsReportingState = false;
 
 	// CloseWhenClear: a close is wanted but was blocked, retry on a timer

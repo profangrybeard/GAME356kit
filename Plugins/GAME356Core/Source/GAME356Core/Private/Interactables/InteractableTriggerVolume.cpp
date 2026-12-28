@@ -81,6 +81,8 @@ void AInteractableTriggerVolume::OnOverlapBegin(UPrimitiveComponent* OverlappedC
 	{
 	case ETriggerActivation::OnEnterExit:
 	case ETriggerActivation::WhileInside:
+		// Someone is inside again: the volume stays on until the last pawn leaves
+		GetWorldTimerManager().ClearTimer(EmptyOnTimeHandle);
 		if (!bIsActive && !GetWorldTimerManager().IsTimerActive(ActivationDelayHandle)) // a second pawn doesn't restart the delay
 		{
 			if (ActivationDelay > 0.0f)
@@ -159,8 +161,8 @@ void AInteractableTriggerVolume::OnOverlapEnd(UPrimitiveComponent* OverlappedCom
 	switch (ActivationMode)
 	{
 	case ETriggerActivation::OnEnterExit:
-		// Entering commits: a pending delayed activation still fires (and then turns straight
-		// back off if nobody is inside). See DelayedActivation.
+		// Entering commits: a pending delayed activation still fires (and turns back off after
+		// MinimumOnTime if nobody is inside). See DelayedActivation.
 		if (bIsActive && ActorsInVolume.Num() == 0)
 		{
 			SetActive(false);
@@ -218,15 +220,33 @@ void AInteractableTriggerVolume::DelayedActivation()
 		}
 
 		// Enter / Exit: whoever started the delay may have left already. Don't stay on with
-		// nobody inside: turn on (so linked things react), then straight back off.
+		// nobody inside: turn on, hold for MinimumOnTime so linked doors and lights visibly
+		// react, then turn back off.
 		ActorsInVolume.RemoveAll([](const TWeakObjectPtr<AActor>& Ref) { return !Ref.IsValid(); });
 		if (ActivationMode == ETriggerActivation::OnEnterExit && bIsActive && ActorsInVolume.Num() == 0)
 		{
-			SetActive(false);
-			OnVolumeDeactivated();
+			if (MinimumOnTime > 0.0f)
+			{
+				GetWorldTimerManager().SetTimer(EmptyOnTimeHandle, this,
+					&AInteractableTriggerVolume::EndEmptyOnTime, MinimumOnTime, false);
+			}
+			else
+			{
+				EndEmptyOnTime();
+			}
 		}
 		break;
 	}
 
 	PendingActivator = nullptr;
+}
+
+void AInteractableTriggerVolume::EndEmptyOnTime()
+{
+	ActorsInVolume.RemoveAll([](const TWeakObjectPtr<AActor>& Ref) { return !Ref.IsValid(); });
+	if (bIsActive && ActorsInVolume.Num() == 0)
+	{
+		SetActive(false);
+		OnVolumeDeactivated();
+	}
 }
