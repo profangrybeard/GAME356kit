@@ -14,7 +14,8 @@ UENUM(BlueprintType)
 enum class ETriggerActivation : uint8
 {
 	/** Activates on enter (after ActivationDelay), deactivates when the last pawn leaves. Entering commits:
-	 *  if the pawn leaves before the delay ends, the volume still turns on briefly, then straight back off. */
+	 *  if the pawn leaves before the delay ends, the volume still turns on, stays on for MinimumOnTime,
+	 *  then turns back off. */
 	OnEnterExit UMETA(DisplayName = "Enter / Exit"),
 
 	/** Activates on enter, stays active forever */
@@ -62,6 +63,14 @@ public:
 	/** Delay before activation fires (seconds). 0 = instant. With While Inside Only, the pawn must stay inside for the whole delay. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trigger|Config", meta = (ClampMin = "0"))
 	float ActivationDelay = 0.0f;
+
+	/**
+	 * Enter / Exit with an Activation Delay: if the pawn has already left when the delay ends, the
+	 * volume stays on for this long (seconds) before turning back off, so linked doors and lights
+	 * visibly react. 0 = on and straight back off. Someone walking in during this time keeps it on.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trigger|Config", meta = (ClampMin = "0"))
+	float MinimumOnTime = 1.0f;
 
 	/** Only trigger for actors with this tag. Leave empty (None) to trigger for any pawn. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trigger|Config")
@@ -116,6 +125,10 @@ private:
 
 	UFUNCTION()
 	void DelayedActivation();
+
+	/** Enter / Exit turned on with nobody inside: MinimumOnTime is up, turn off unless someone came in */
+	FTimerHandle EmptyOnTimeHandle;
+	void EndEmptyOnTime();
 
 	/** Track actors currently inside the volume */
 	UPROPERTY()

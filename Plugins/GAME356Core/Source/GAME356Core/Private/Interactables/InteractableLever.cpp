@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Tim Lindsey. SPDX-License-Identifier: MIT
 
 #include "Interactables/InteractableLever.h"
+#include "Interactables/InteractableDoor.h"
 
 AInteractableLever::AInteractableLever()
 {
@@ -9,6 +10,33 @@ AInteractableLever::AInteractableLever()
 
 	InteractionPrompt = FText::FromString("Pull Lever");
 	bIsReusable = true;
+}
+
+void AInteractableLever::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// Listen to linked doors so the lever can follow them (bFollowLinkedDoors)
+	for (AInteractableBase* Linked : LinkedInteractables)
+	{
+		if (AInteractableDoor* Door = Cast<AInteractableDoor>(Linked))
+		{
+			Door->OnActiveStateChanged.AddUniqueDynamic(this, &AInteractableLever::OnLinkedDoorStateChanged);
+		}
+	}
+}
+
+void AInteractableLever::OnLinkedDoorStateChanged(bool bDoorOpen)
+{
+	// In propagate mode the lever is a toggle relay, not a mirror, so there's no state to match
+	if (!bFollowLinkedDoors || bPropagateInteractionToLinked)
+	{
+		return;
+	}
+
+	// SetActive moves the lever and syncs its other links. The door that reported is already
+	// in this state, so it isn't driven again.
+	SetActive(bDoorOpen);
 }
 
 void AInteractableLever::OnStateChanged_Implementation(bool bNewActive)

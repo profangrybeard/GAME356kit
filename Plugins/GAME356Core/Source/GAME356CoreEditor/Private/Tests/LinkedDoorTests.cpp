@@ -17,6 +17,7 @@
 #include "Interactables/InteractableLight.h"
 #include "Interactables/InteractableSequenceGate.h"
 #include "GAME356TestUtils.h"
+#include "GAME356TestActors.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -100,6 +101,83 @@ bool FGAME356DoorFollowsLeverTest::RunTest(const FString& Parameters)
 	FinishDoorAnimation(Door);
 	TestTrue(TEXT("Two-way link: door opened by hand stays open"), Door->IsFullyOpen());
 	TestTrue(TEXT("Two-way link: lever follows the door"), Lever->bIsActive);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356LeverFollowsDoorTest, "GAME356.Door.LeverFollowsDoorUsedByHand",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356LeverFollowsDoorTest::RunTest(const FString& Parameters)
+{
+	using namespace GAME356LinkedDoorTests;
+	GAME356Tests::FTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+	AActor* Player = World->SpawnActor<AStaticMeshActor>(FVector(-200.0, 300.0, 0.0), FRotator::ZeroRotator);
+
+	// One lever linked one way to two doors, set up before play begins like a placed level.
+	AInteractableDoor* Door = MakeDoor(World, FVector::ZeroVector);
+	AInteractableDoor* OtherDoor = MakeDoor(World, FVector(0.0, 2000.0, 0.0));
+	const FTransform LeverTransform(FVector(0.0, 300.0, 0.0));
+	AInteractableLever* Lever = World->SpawnActorDeferred<AInteractableLever>(AInteractableLever::StaticClass(), LeverTransform);
+	Lever->LinkedInteractables = { Door, OtherDoor };
+	Lever->FinishSpawning(LeverTransform);
+
+	Lever->SetLastInteractor(Player);
+	Lever->OnInteract(Player);
+	FinishDoorAnimation(Door);
+	FinishDoorAnimation(OtherDoor);
+	TestTrue(TEXT("Lever on: door open"), Door->IsFullyOpen());
+	TestTrue(TEXT("Lever on: lever stays on once the doors finish"), Lever->bIsActive);
+
+	// The player closes the door by hand. The lever follows, and so does the lever's other door.
+	Door->OnInteract(Player);
+	FinishDoorAnimation(Door);
+	TestTrue(TEXT("Door closed by hand"), Door->IsFullyClosed());
+	TestFalse(TEXT("Lever follows the door closed by hand"), Lever->bIsActive);
+	FinishDoorAnimation(OtherDoor);
+	TestTrue(TEXT("The lever's other door closes with it"), OtherDoor->IsFullyClosed());
+
+	// So the next pull does something: it opens the doors again.
+	Lever->OnInteract(Player);
+	FinishDoorAnimation(Door);
+	TestTrue(TEXT("The next lever pull opens the door"), Door->IsFullyOpen());
+	TestTrue(TEXT("Lever is on"), Lever->bIsActive);
+
+	// Flipping the lever mid-swing still ends with door and lever matching.
+	Lever->OnInteract(Player);                // off: door starts closing
+	GAME356Tests::TickActor(Door, 0.1f);
+	Lever->OnInteract(Player);                // on again before it finishes
+	FinishDoorAnimation(Door);
+	TestTrue(TEXT("Mid-swing flip: door ends open"), Door->IsFullyOpen());
+	TestTrue(TEXT("Mid-swing flip: lever ends on"), Lever->bIsActive);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356OverridingDoorTest, "GAME356.Door.FollowsLinkWhenBlueprintOverridesOnStateChanged",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356OverridingDoorTest::RunTest(const FString& Parameters)
+{
+	using namespace GAME356LinkedDoorTests;
+	GAME356Tests::FTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+
+	// A door whose OnStateChanged event is overridden without calling the parent.
+	AInteractableDoor* Door = World->SpawnActor<AGAME356TestOverridingDoor>(FVector::ZeroVector, FRotator::ZeroRotator);
+	AInteractableLever* Lever = World->SpawnActor<AInteractableLever>(FVector(0.0, 300.0, 0.0), FRotator::ZeroRotator);
+	Lever->LinkedInteractables.Add(Door);
+
+	Lever->OnInteract(nullptr);
+	FinishDoorAnimation(Door);
+	TestTrue(TEXT("Linked lever still opens the door"), Door->IsFullyOpen());
+
+	Lever->OnInteract(nullptr);
+	FinishDoorAnimation(Door);
+	TestTrue(TEXT("Linked lever still closes the door"), Door->IsFullyClosed());
+
+	Door->SetActive(true);
+	FinishDoorAnimation(Door);
+	TestTrue(TEXT("Set Active still opens the door"), Door->IsFullyOpen());
 	return true;
 }
 

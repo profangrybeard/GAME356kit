@@ -71,13 +71,13 @@ Every interactable shares these settings:
 | LinkedInteractables | Other interactables that react when this one changes state |
 | bPropagateInteractionToLinked | See Linking below |
 
-Blueprint events students can override: OnInteract, CanInteract, OnStateChanged, OnFocused, OnUnfocused, OnLinkedStateChanged. Every interactable also broadcasts OnActiveStateChanged.
+Blueprint events students can override: OnInteract, CanInteract, OnStateChanged, OnFocused, OnUnfocused, OnLinkedStateChanged. Every interactable also broadcasts OnActiveStateChanged. When overriding OnStateChanged, add a call to the parent event to keep the built-in sounds (and, on levers and lights, the built-in movement and light switching). Doors keep following their links either way.
 
 ### Linking
 
 Linking lets one interactable drive others with no Blueprint.
 
-- **Default:** linked interactables copy the master's on/off state. Good for lights that turn on together. **A door treats "on" as open:** link a lever, button, sequence gate or dialogue choice to a door and the door opens when it turns on and closes when it turns off. This works on Locked and Barred doors too (the link is the mechanism), but never on Decorative ones. Use this when a lever or button should operate a door.
+- **Default:** linked interactables copy the master's on/off state. Good for lights that turn on together. **A door treats "on" as open:** link a lever, button, sequence gate or dialogue choice to a door and the door opens when it turns on and closes when it turns off. This works on Locked and Barred doors too (the link is the mechanism), but never on Decorative ones. Use this when a lever or button should operate a door. A lever also follows its doors: if a linked door is closed by hand, auto-closes or is sealed by an encounter, the lever moves to match (Follow Linked Doors, on by default), so the next pull always does something.
 - **bPropagateInteractionToLinked ticked:** each linked interactable runs its own interaction instead. A linked door opens or closes, a linked trap arms or disarms, a locked linked door checks the player for its key. Use this when a locked door should still need its key. It's a toggle, so a lever and door can drift out of step; for a plain lever-and-door, leave it off.
 - **Links don't chain.** If A links B and B links C, changing A updates B but not C. Link A to both B and C instead.
 
@@ -86,7 +86,7 @@ Linking lets one interactable drive others with no Blueprint.
 | Class | Use it for | Key settings |
 |---|---|---|
 | InteractableDoor | Doors, gates, one-way shortcuts | LockType (Unlocked, Locked needing a key, Barred, Decorative), RequiredKeyTag, OpenDirection (Away From Player, Toward Player, Forward, Backward, Both Ways), OpenAngle, bAutoClose, PairedDoor for double doors |
-| InteractableLever | Levers | OffAngle, OnAngle |
+| InteractableLever | Levers | OffAngle, OnAngle, bFollowLinkedDoors |
 | InteractableButton | Buttons | bIsMomentary (presses and pops back after ResetDelay) |
 | InteractableLight | Torches, lamps, braziers | bIsLit, bCanToggle |
 | InteractableTrap | Traps that damage the player and enemies | Damage, TriggerDelay, bTriggerOnOverlap, TrapExtent, bCanReset, ResetDelay. Interacting arms or disarms it. |
@@ -94,7 +94,7 @@ Linking lets one interactable drive others with no Blueprint.
 | InteractableInventoryItem | Physical items with quantities | ItemTag, Quantity, bAutoPickupOnOverlap. Can be spawned back into the world. |
 | InteractableReadable | Notes, books, signs | Title, BodyText, illustration |
 | InteractableDialogue | A talking object or NPC stand-in | See Dialogue below |
-| InteractableTriggerVolume | Walk-in triggers | ActivationMode (Enter / Exit, Enter Once, Toggle On Enter, While Inside Only), ActivationDelay, RequiredActorTag. With a delay, While Inside Only needs the player to stay in for the whole delay; Enter / Exit fires once they enter, then turns off if they already left. |
+| InteractableTriggerVolume | Walk-in triggers | ActivationMode (Enter / Exit, Enter Once, Toggle On Enter, While Inside Only), ActivationDelay, RequiredActorTag. With a delay, While Inside Only needs the player to stay in for the whole delay; Enter / Exit commits once they enter: if they already left when the delay ends, it still turns on, stays on for MinimumOnTime (1 second by default) so linked doors and lights visibly react, then turns off. |
 | InteractableSequenceGate | Puzzles: several things must be active, or in order | SequenceMode (All Active, Minimum Count, Ordered Sequence), RequiredInteractables, bResetOnWrongOrder |
 
 ### Keys and flags (KeyInventoryComponent)

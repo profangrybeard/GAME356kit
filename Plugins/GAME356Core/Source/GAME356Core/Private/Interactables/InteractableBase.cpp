@@ -60,6 +60,7 @@ void AInteractableBase::SetActive(bool bNewActive)
 	if (bIsActive != bNewActive)
 	{
 		bIsActive = bNewActive;
+		NativeOnStateChanged(bIsActive);
 		OnStateChanged(bIsActive);
 
 		// Broadcast delegate for external listeners (e.g., SequenceGate)
@@ -131,6 +132,7 @@ void AInteractableBase::SyncLinkedInteractables()
 				// Pass the player along so a linked door opens away from them
 				Linked->SetLastInteractor(LastInteractor.Get());
 				Linked->bIsActive = bIsActive;
+				Linked->NativeOnStateChanged(bIsActive);
 				Linked->OnStateChanged(bIsActive);
 
 				// Broadcast delegate on linked interactables too
