@@ -94,7 +94,7 @@ Linking lets one interactable drive others with no Blueprint.
 | InteractableInventoryItem | Physical items with quantities | ItemTag, Quantity, bAutoPickupOnOverlap. Can be spawned back into the world. |
 | InteractableReadable | Notes, books, signs | Title, BodyText, illustration |
 | InteractableDialogue | A talking object or NPC stand-in | See Dialogue below |
-| InteractableTriggerVolume | Walk-in triggers | ActivationMode (Enter / Exit, Enter Once, Toggle On Enter, While Inside Only), ActivationDelay, RequiredActorTag |
+| InteractableTriggerVolume | Walk-in triggers | ActivationMode (Enter / Exit, Enter Once, Toggle On Enter, While Inside Only), ActivationDelay, RequiredActorTag. With a delay, While Inside Only needs the player to stay in for the whole delay; Enter / Exit fires once they enter, then turns off if they already left. |
 | InteractableSequenceGate | Puzzles: several things must be active, or in order | SequenceMode (All Active, Minimum Count, Ordered Sequence), RequiredInteractables, bResetOnWrongOrder |
 
 ### Keys and flags (KeyInventoryComponent)

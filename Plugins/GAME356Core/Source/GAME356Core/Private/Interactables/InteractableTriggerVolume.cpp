@@ -81,7 +81,7 @@ void AInteractableTriggerVolume::OnOverlapBegin(UPrimitiveComponent* OverlappedC
 	{
 	case ETriggerActivation::OnEnterExit:
 	case ETriggerActivation::WhileInside:
-		if (!bIsActive)
+		if (!bIsActive && !GetWorldTimerManager().IsTimerActive(ActivationDelayHandle)) // a second pawn doesn't restart the delay
 		{
 			if (ActivationDelay > 0.0f)
 			{
@@ -159,6 +159,8 @@ void AInteractableTriggerVolume::OnOverlapEnd(UPrimitiveComponent* OverlappedCom
 	switch (ActivationMode)
 	{
 	case ETriggerActivation::OnEnterExit:
+		// Entering commits: a pending delayed activation still fires (and then turns straight
+		// back off if nobody is inside). See DelayedActivation.
 		if (bIsActive && ActorsInVolume.Num() == 0)
 		{
 			SetActive(false);
@@ -167,6 +169,12 @@ void AInteractableTriggerVolume::OnOverlapEnd(UPrimitiveComponent* OverlappedCom
 		break;
 
 	case ETriggerActivation::WhileInside:
+		if (ActorsInVolume.Num() == 0)
+		{
+			// Left before the delay ran out: cancel the pending activation.
+			GetWorldTimerManager().ClearTimer(ActivationDelayHandle);
+			PendingActivator = nullptr;
+		}
 		if (bIsActive && ActorsInVolume.Num() == 0)
 		{
 			SetActive(false);
@@ -207,6 +215,15 @@ void AInteractableTriggerVolume::DelayedActivation()
 		{
 			SetActive(true);
 			OnVolumeActivated(Activator);
+		}
+
+		// Enter / Exit: whoever started the delay may have left already. Don't stay on with
+		// nobody inside: turn on (so linked things react), then straight back off.
+		ActorsInVolume.RemoveAll([](const TWeakObjectPtr<AActor>& Ref) { return !Ref.IsValid(); });
+		if (ActivationMode == ETriggerActivation::OnEnterExit && bIsActive && ActorsInVolume.Num() == 0)
+		{
+			SetActive(false);
+			OnVolumeDeactivated();
 		}
 		break;
 	}

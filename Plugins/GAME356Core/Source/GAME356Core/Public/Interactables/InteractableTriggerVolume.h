@@ -13,7 +13,8 @@
 UENUM(BlueprintType)
 enum class ETriggerActivation : uint8
 {
-	/** Activates on enter, deactivates on exit */
+	/** Activates on enter (after ActivationDelay), deactivates when the last pawn leaves. Entering commits:
+	 *  if the pawn leaves before the delay ends, the volume still turns on briefly, then straight back off. */
 	OnEnterExit UMETA(DisplayName = "Enter / Exit"),
 
 	/** Activates on enter, stays active forever */
@@ -22,7 +23,8 @@ enum class ETriggerActivation : uint8
 	/** Toggles active state each time a pawn enters */
 	ToggleOnEnter UMETA(DisplayName = "Toggle On Enter"),
 
-	/** Activates only while at least one pawn is inside */
+	/** Active only while a pawn is inside. With an ActivationDelay, the pawn must stay inside for the whole
+	 *  delay; leaving early cancels it. Deactivates when the last pawn leaves. */
 	WhileInside UMETA(DisplayName = "While Inside Only")
 };
 
@@ -57,7 +59,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trigger|Config")
 	ETriggerActivation ActivationMode = ETriggerActivation::OnEnterExit;
 
-	/** Delay before activation fires (seconds). 0 = instant. */
+	/** Delay before activation fires (seconds). 0 = instant. With While Inside Only, the pawn must stay inside for the whole delay. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trigger|Config", meta = (ClampMin = "0"))
 	float ActivationDelay = 0.0f;
 
