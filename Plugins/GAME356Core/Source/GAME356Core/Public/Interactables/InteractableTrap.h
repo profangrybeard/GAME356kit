@@ -13,6 +13,9 @@
  *
  * When bTriggerOnOverlap is true, the trap creates a collision volume
  * and triggers automatically when a pawn enters it.
+ *
+ * Students: give spikes, blades or a crusher the component tag "Moving" and they strike by Fired
+ * Offset when the trap fires, then go back when it resets or is armed again.
  */
 UCLASS(Blueprintable, ClassGroup=(GAME356))
 class GAME356CORE_API AInteractableTrap : public AInteractableBase
@@ -53,6 +56,18 @@ public:
 	/** Extent (half-size) of the overlap trigger area */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap", meta = (EditCondition = "bTriggerOnOverlap"))
 	FVector TrapExtent = FVector(50.f, 50.f, 50.f);
+
+	/** How far parts tagged "Moving" travel when the trap fires, along their own axes */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap|Moving Parts")
+	FVector FiredOffset = FVector(0.f, 0.f, 50.f);
+
+	/** Seconds for the moving parts to strike */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap|Moving Parts", meta = (ClampMin = "0.0"))
+	float StrikeTime = 0.1f;
+
+	/** Seconds for the moving parts to go back */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap|Moving Parts", meta = (ClampMin = "0.0"))
+	float RetractTime = 0.6f;
 
 	// ============================================
 	// FUNCTIONS
@@ -96,6 +111,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override;
 	virtual void OnInteract_Implementation(AActor* InteractingActor) override;
 	virtual bool CanInteract_Implementation(AActor* InteractingActor) const override;
 
@@ -111,6 +127,12 @@ protected:
 private:
 	/** Disarmed on purpose, so a reset must not arm it again. bIsArmed is also off while the trap is going off. */
 	bool bIsDisarmed = false;
+
+	/** Are the moving parts out (or on their way out)? */
+	bool bPartsOut = false;
+
+	/** How far out the moving parts are: 0 = at rest, 1 = fully struck */
+	float PartsAlpha = 0.0f;
 
 	FTimerHandle TriggerTimerHandle;
 	FTimerHandle ResetTimerHandle;

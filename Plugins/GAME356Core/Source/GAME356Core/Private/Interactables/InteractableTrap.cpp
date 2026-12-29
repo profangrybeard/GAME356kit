@@ -8,6 +8,9 @@
 
 AInteractableTrap::AInteractableTrap()
 {
+	// Ticks only to move parts tagged "Moving". Left on so a Blueprint child's Event Tick keeps working.
+	PrimaryActorTick.bCanEverTick = true;
+
 	InteractionPrompt = FText::FromString("Disarm");
 	bIsReusable = true;
 
@@ -16,6 +19,7 @@ AInteractableTrap::AInteractableTrap()
 	TrapTriggerBox->SetupAttachment(RootComponent);
 	TrapTriggerBox->SetBoxExtent(TrapExtent);
 	TrapTriggerBox->SetCollisionProfileName(TEXT("OverlapOnlyPawn"));
+	TrapTriggerBox->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore); // That profile would block the player's look trace to anything inside
 	TrapTriggerBox->SetGenerateOverlapEvents(true);
 	TrapTriggerBox->SetCollisionEnabled(ECollisionEnabled::NoCollision); // Enabled in BeginPlay based on bTriggerOnOverlap
 
@@ -26,6 +30,8 @@ AInteractableTrap::AInteractableTrap()
 void AInteractableTrap::BeginPlay()
 {
 	Super::BeginPlay();
+
+	FindMovingParts();
 
 	// A trap placed disarmed offers "Arm"
 	if (!bIsArmed)
@@ -46,6 +52,21 @@ void AInteractableTrap::BeginPlay()
 	{
 		TrapTriggerBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
+}
+
+void AInteractableTrap::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	const float Target = bPartsOut ? 1.0f : 0.0f;
+	if (PartsAlpha == Target || !HasMovingParts())
+	{
+		return;
+	}
+
+	const float Duration = bPartsOut ? StrikeTime : RetractTime;
+	PartsAlpha = Duration > 0.0f ? FMath::FInterpConstantTo(PartsAlpha, Target, DeltaTime, 1.0f / Duration) : Target;
+	PoseMovingParts(FiredOffset * PartsAlpha);
 }
 
 void AInteractableTrap::OnTrapOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
@@ -122,6 +143,8 @@ void AInteractableTrap::TriggerTrap(AActor* Victim)
 
 void AInteractableTrap::ExecuteTrigger()
 {
+	bPartsOut = true;
+
 	// Everyone standing in the trap, plus a victim named by a Blueprint call to TriggerTrap
 	TArray<AActor*> Victims;
 	if (bTriggerOnOverlap)
@@ -174,6 +197,7 @@ void AInteractableTrap::ExecuteTrigger()
 
 void AInteractableTrap::ResetTrap()
 {
+	bPartsOut = false;
 	SetActive(false);
 	bIsArmed = !bIsDisarmed; // Disarmed while resetting: stays disarmed
 	OnTrapReset();
@@ -191,6 +215,7 @@ void AInteractableTrap::ArmTrap()
 	}
 
 	bIsArmed = true;
+	bPartsOut = false; // A spent trap (Can Reset off) still has them out
 	InteractionPrompt = FText::FromString("Disarm");
 	OnTrapArmed();
 }

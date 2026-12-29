@@ -130,6 +130,11 @@ void AInteractableLight::ApplyLitToComponents()
 				}
 			}
 		}
+		// A flame mesh, a glowing bulb
+		else if (Component->ComponentHasTag(TEXT("LitOnly")))
+		{
+			Component->SetVisibility(bIsLit, /*bPropagateToChildren=*/true);
+		}
 	}
 }
 

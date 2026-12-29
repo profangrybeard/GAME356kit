@@ -12,6 +12,7 @@ Run headless, with the editor closed:
 |---|---|
 | `load_all_assets.py` | Loads every `/Game` package. Check the log for missing packages and compile errors before a release. |
 | `dump_kit_bps.py` | Read-only. Writes the component trees and mesh bounds of the kit Blueprints to JSON (set the `G356_OUT` env var to choose the path). |
+| `build_interactable_bps.py` | Builds the ready-made interactables (`BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key`, `BP_Gem`) and their materials. Safe to re-run: it rebuilds them in place, replacing any hand edits to their components. |
 | `import_epic_crouch.py` | One-time 1.8.0 fix, safe to re-run. Run with `-EnablePlugins=PythonScriptPlugin,MoverExamples`. Imports Epic's Manny crouch anims from the MoverExamples engine plugin onto the kit skeleton, builds `BS_Crouch`, and rebinds the crouch state in `ABP_Manny_Combat`. |
 
 **If a script edits blend space samples, it must call `unreal.GAME356EditorTools.rebuild_blend_space(bs)` before saving.** Otherwise the blend space has no blend data and the character T-poses. The `GAME356.Content.BlendSpacesHaveBlendData` test catches this.

@@ -16,6 +16,14 @@ void AInteractableLever::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// Start the handle where the lever's state says it should be
+	FindMovingParts();
+	if (HasMovingParts())
+	{
+		CurrentAngle = bIsActive ? OnAngle : OffAngle;
+		PoseHandle();
+	}
+
 	// Listen to linked doors so the lever can follow them (bFollowLinkedDoors)
 	for (AInteractableBase* Linked : LinkedInteractables)
 	{
@@ -93,6 +101,7 @@ void AInteractableLever::Tick(float DeltaTime)
 	// Interpolate angle
 	CurrentAngle = FMath::Lerp(AnimationStartAngle, AnimationTargetAngle, Alpha);
 	AnimationProgress = Alpha;
+	PoseHandle();
 
 	// Notify Blueprint every tick
 	OnLeverAngleChanged(CurrentAngle, AnimationProgress);
@@ -101,6 +110,7 @@ void AInteractableLever::Tick(float DeltaTime)
 	if (AnimationTimer >= AnimationDuration)
 	{
 		CurrentAngle = AnimationTargetAngle;
+		PoseHandle();
 		AnimationProgress = 1.0f;
 		bIsAnimating = false;
 

@@ -8,21 +8,11 @@
 #include "ActorFactories/ActorFactoryBlueprint.h"
 #include "AssetRegistry/AssetData.h"
 
-#include "Interactables/InteractableDoor.h"
-#include "Interactables/InteractableLever.h"
-#include "Interactables/InteractableButton.h"
-#include "Interactables/InteractableLight.h"
-#include "Interactables/InteractableTrap.h"
-#include "Interactables/InteractablePickup.h"
-#include "Interactables/InteractableReadable.h"
 #include "Interactables/InteractableTriggerVolume.h"
 #include "Interactables/InteractableSequenceGate.h"
-#include "Interactables/InteractableDialogue.h"
-#include "Interactables/InteractableInventoryItem.h"
 
 #include "AI/EncounterTrigger.h"
 #include "AI/PatrolPath.h"
-#include "AI/EnemyCharacterBase.h"
 
 #define LOCTEXT_NAMESPACE "GAME356CoreEditor"
 
@@ -96,17 +86,18 @@ void FGAME356CoreEditorModule::RegisterPlacementCategories()
 
 	// GAME356: Interactables -------------------------------------------------
 	int32 S = 10;
-	RegisterClassItem(CategoryInteractables, AInteractableDoor::StaticClass(),          S); S += 10;
-	RegisterClassItem(CategoryInteractables, AInteractableLever::StaticClass(),         S); S += 10;
-	RegisterClassItem(CategoryInteractables, AInteractableButton::StaticClass(),        S); S += 10;
-	RegisterClassItem(CategoryInteractables, AInteractableLight::StaticClass(),         S); S += 10;
-	RegisterClassItem(CategoryInteractables, AInteractableTrap::StaticClass(),          S); S += 10;
-	RegisterClassItem(CategoryInteractables, AInteractablePickup::StaticClass(),        S); S += 10;
-	RegisterClassItem(CategoryInteractables, AInteractableReadable::StaticClass(),      S); S += 10;
+	// Only things that work as soon as they're placed. The plain classes have no mesh, so the player
+	// couldn't see or use them: list a Blueprint instead. (The GAME356.Content.PanelItemsAreUsable
+	// test checks this.) Volumes and gates are meant to be invisible, so their classes are fine.
+	// TODO(A2): add the note and the talking NPC back once they have on-screen text.
+	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Lever.BP_Lever"),         S); S += 10;
+	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Button.BP_Button"),       S); S += 10;
+	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Torch.BP_Torch"),         S); S += 10;
+	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_SpikeTrap.BP_SpikeTrap"), S); S += 10;
+	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Key.BP_Key"),             S); S += 10;
 	RegisterClassItem(CategoryInteractables, AInteractableTriggerVolume::StaticClass(), S); S += 10;
 	RegisterClassItem(CategoryInteractables, AInteractableSequenceGate::StaticClass(),  S); S += 10;
 
-	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Doors/DoorBase.DoorBase"),                 S); S += 10;
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Doors/doorMetal.doorMetal"),               S); S += 10;
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Doors/doorWooden_left.doorWooden_left"),   S); S += 10;
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Doors/doorWooden_right.doorWooden_right"), S); S += 10;
@@ -119,7 +110,6 @@ void FGAME356CoreEditorModule::RegisterPlacementCategories()
 	S = 10;
 	RegisterClassItem(CategoryCombat, APatrolPath::StaticClass(),         S); S += 10;
 	RegisterClassItem(CategoryCombat, AEncounterTrigger::StaticClass(),   S); S += 10;
-	RegisterClassItem(CategoryCombat, AEnemyCharacterBase::StaticClass(), S); S += 10;
 
 	RegisterBlueprintItem(CategoryCombat, TEXT("/Game/_Kit/Variant_Combat/Blueprints/AI/BP_CombatEnemy.BP_CombatEnemy"),                 S); S += 10;
 	RegisterBlueprintItem(CategoryCombat, TEXT("/Game/_Kit/Variant_Combat/Blueprints/AI/BOTS/BP_Enemy_Melee.BP_Enemy_Melee"),            S); S += 10;
@@ -132,8 +122,7 @@ void FGAME356CoreEditorModule::RegisterPlacementCategories()
 
 	// GAME356: Dialogue & Inventory -----------------------------------------
 	S = 10;
-	RegisterClassItem(CategoryDialogueInv, AInteractableDialogue::StaticClass(),      S); S += 10;
-	RegisterClassItem(CategoryDialogueInv, AInteractableInventoryItem::StaticClass(), S); S += 10;
+	RegisterBlueprintItem(CategoryDialogueInv, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Gem.BP_Gem"), S); S += 10;
 }
 
 void FGAME356CoreEditorModule::UnregisterPlacementCategories()

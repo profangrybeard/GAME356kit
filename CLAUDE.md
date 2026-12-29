@@ -55,7 +55,7 @@ Docs/             Setup guide and course docs
 
 ## How the plugin works
 
-The core idea: drag a plugin actor (or a kit Blueprint built on one) into the level, configure it in the Details panel, done. Blueprint is optional, for custom behavior.
+The core idea: drag an item from the **GAME356** categories in the Place Actors panel into the level, configure it in the Details panel, done. Blueprint is optional, for custom behavior.
 
 ### Interactables (InteractableBase)
 
@@ -72,6 +72,26 @@ Every interactable shares these settings:
 | bPropagateInteractionToLinked | See Linking below |
 
 Blueprint events students can override: OnInteract, CanInteract, OnStateChanged, OnFocused, OnUnfocused, OnLinkedStateChanged. Every interactable also broadcasts OnActiveStateChanged. When overriding OnStateChanged, add a call to the parent event to keep the built-in sounds (and, on levers and lights, the built-in movement and light switching). Doors keep following their links either way.
+
+### Ready-made interactables
+
+In `_Kit/Blueprints/Interactables/`, and in the Place Actors panel. They work as soon as they're placed.
+
+| Blueprint | What it is |
+|---|---|
+| BP_Lever | A floor lever. The handle swings. |
+| BP_Button | A wall button that faces the red arrow (+X). The cap presses in. |
+| BP_Torch | A standing torch with a flame and a light. |
+| BP_SpikeTrap | A 110 by 110 floor plate. Disarm it at the post beside it. The spikes sit up to 32 units below the plate, so they show under a thinner floor. |
+| BP_Key | A key with KeyTag `Key`. Set a locked door's RequiredKeyTag to match. |
+| BP_Gem | An inventory item with ItemTag `Gem`. |
+
+Doors: `doorMetal`, `doorWooden_left` and `doorWooden_right` in `_Kit/Blueprints/Doors/`. A plain plugin class (InteractableLever and so on) has no mesh, so the player can't see or use it until a Blueprint child adds one.
+
+**To use your own mesh:** duplicate one into your folder, or make a Blueprint child of the plugin class. The part needs collision that blocks Visibility, or the player can't aim at it. Then add a component tag (Details, search "Component Tags"):
+
+- `Moving`: the part the plugin moves. A lever tilts it (Pitch, OffAngle to OnAngle), a button pushes it PressDepth units down its own Z axis, and a trap sends it out by FiredOffset and back. Where you place it is its resting position. To move several parts together, tag only the component they're attached to.
+- `LitOnly`: on a light, a part that shows only while it's lit, such as a flame mesh.
 
 ### Linking
 

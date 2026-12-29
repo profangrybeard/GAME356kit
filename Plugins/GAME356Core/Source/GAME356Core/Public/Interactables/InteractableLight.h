@@ -11,7 +11,9 @@
  *
  * Students: make a Blueprint child, add a mesh, a Point Light (or Spot Light), and optionally a
  * flame effect. With "Toggle Lights Automatically" on (the default), the light and effect
- * components switch with Is Lit: no Blueprint wiring needed. Is Lit also previews in the editor.
+ * components switch with Is Lit: no Blueprint wiring needed. A mesh that should only show
+ * while lit (a flame, a glowing bulb) needs the component tag "LitOnly". Is Lit also previews in
+ * the editor.
  */
 UCLASS(Blueprintable, ClassGroup=(GAME356))
 class GAME356CORE_API AInteractableLight : public AInteractableBase
@@ -36,6 +38,7 @@ public:
 	/**
 	 * Switch this actor's light components (point, spot, rect...) and effect components
 	 * (Niagara or Cascade flames, smoke) on and off with Is Lit, so no Blueprint is needed.
+	 * Any other component with the tag "LitOnly", such as a flame mesh, shows only while lit.
 	 * Turn off only if your Blueprint handles OnLightOn/OnLightOff itself.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|Config", meta = (DisplayName = "Toggle Lights Automatically"))

@@ -243,4 +243,28 @@ protected:
 	 * without calling the parent can't switch it off.
 	 */
 	virtual void NativeOnStateChanged(bool bNewActive) {}
+
+	/** Component tag for parts this interactable moves by itself (a lever's handle, a button's cap, a trap's spikes) */
+	static const FName MovingPartTag;
+
+	/**
+	 * Find the components tagged "Moving" and remember where the Blueprint placed them.
+	 * Safe to call again: the first call wins, so a part that has already moved keeps its real rest pose.
+	 */
+	void FindMovingParts();
+
+	/** Does this interactable have parts it should move by itself? */
+	bool HasMovingParts() const { return MovingParts.Num() > 0; }
+
+	/** Pose the moving parts relative to where they were placed. Offset is in cm along the part's own axes. */
+	void PoseMovingParts(const FVector& Offset, const FRotator& Rotation = FRotator::ZeroRotator);
+
+private:
+	struct FMovingPart
+	{
+		TWeakObjectPtr<USceneComponent> Component;
+		FVector RestLocation = FVector::ZeroVector;
+		FQuat RestRotation = FQuat::Identity;
+	};
+	TArray<FMovingPart> MovingParts;
 };

@@ -3,6 +3,8 @@
 #include "Interactables/InteractableBase.h"
 #include "Kismet/GameplayStatics.h"
 
+const FName AInteractableBase::MovingPartTag(TEXT("Moving"));
+
 AInteractableBase::AInteractableBase()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -154,4 +156,46 @@ void AInteractableBase::SyncLinkedInteractables()
 	}
 
 	bIsSyncingLinked = false;
+}
+
+void AInteractableBase::FindMovingParts()
+{
+	if (MovingParts.Num() > 0)
+	{
+		return;
+	}
+
+	TInlineComponentArray<USceneComponent*> Components(this);
+	for (USceneComponent* Component : Components)
+	{
+		// Never the root: moving it would move the whole actor
+		if (Component == GetRootComponent() || !Component->ComponentHasTag(MovingPartTag))
+		{
+			continue;
+		}
+
+		// A part left on Static or Stationary can't move during play
+		if (Component->Mobility != EComponentMobility::Movable)
+		{
+			Component->SetMobility(EComponentMobility::Movable);
+		}
+
+		FMovingPart& Part = MovingParts.AddDefaulted_GetRef();
+		Part.Component = Component;
+		Part.RestLocation = Component->GetRelativeLocation();
+		Part.RestRotation = Component->GetRelativeRotation().Quaternion();
+	}
+}
+
+void AInteractableBase::PoseMovingParts(const FVector& Offset, const FRotator& Rotation)
+{
+	for (const FMovingPart& Part : MovingParts)
+	{
+		if (USceneComponent* Component = Part.Component.Get())
+		{
+			Component->SetRelativeLocationAndRotation(
+				Part.RestLocation + Part.RestRotation.RotateVector(Offset),
+				Part.RestRotation * Rotation.Quaternion());
+		}
+	}
 }

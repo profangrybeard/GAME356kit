@@ -10,7 +10,9 @@
  * A button that can be pressed.
  * Supports momentary (auto-reset) or toggle behavior.
  * Provides smooth tick-based press/release animation.
- * Students: Override OnButtonDepthChanged in Blueprint to move a button mesh.
+ * Students: give the part that presses in the component tag "Moving" and the button pushes it by
+ * itself (Press Depth units down its own Z axis, starting from where you placed it). For anything
+ * else, use the On Button Depth Changed event.
  */
 UCLASS(Blueprintable, ClassGroup=(GAME356))
 class GAME356CORE_API AInteractableButton : public AInteractableBase
@@ -69,6 +71,7 @@ public:
 	void OnButtonDepthChanged(float NewDepth, float Progress);
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual void OnInteract_Implementation(AActor* InteractingActor) override;
 	virtual void OnStateChanged_Implementation(bool bNewActive) override;
@@ -83,4 +86,7 @@ private:
 	float AnimationTimer = 0.0f;
 	float AnimationStartDepth = 0.0f;
 	float AnimationTargetDepth = 0.0f;
+
+	/** Push the parts tagged "Moving" in by CurrentDepth */
+	void PoseCap() { PoseMovingParts(FVector(0.0f, 0.0f, -CurrentDepth)); }
 };

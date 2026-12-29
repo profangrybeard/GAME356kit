@@ -52,8 +52,8 @@ The kit provides ready-to-use interactable Blueprints in `_Kit/Blueprints/`.
 
 ### Basic Workflow
 
-1. Open `_Kit/Blueprints/` in the Content Browser
-2. Drag any Blueprint into your level (doors, levers, buttons, lights, traps)
+1. Open the **Place Actors** panel (Window, then Place Actors) and pick **GAME356: Interactables**. The same Blueprints are in `_Kit/Blueprints/` in the Content Browser
+2. Drag one into your level: a door, `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap` or `BP_Key`. `BP_Gem` is under **GAME356: Dialogue & Inventory**
 3. Select it and configure in the **Details** panel
 4. To link interactables (e.g., lever opens door):
    - Select the lever
@@ -62,11 +62,20 @@ The kit provides ready-to-use interactable Blueprints in `_Kit/Blueprints/`.
 
 ### Creating Custom Interactables
 
-1. In your `_StudentWork/Lastname_F/` folder, right-click → **Blueprint Class**
-2. Search for the base class you want (e.g., `InteractableDoor`, `InteractableLever`)
-3. Name your Blueprint and open it
-4. Override events like `OnInteract`, `OnStateChanged` in the Event Graph
-5. Add meshes, sounds, and effects in the Viewport
+The quickest way to use your own art:
+
+1. In the Content Browser, right-click a kit Blueprint such as `BP_Lever` and choose **Duplicate**. Move the copy into `_StudentWork/Lastname_F/`
+2. Open the copy and swap the meshes in the **Viewport**
+3. Keep the component tag on the part that moves. To check it, select the part and search the Details panel for **Component Tags**
+
+| Tag | Use it on | What happens |
+|---|---|---|
+| `Moving` | A lever's handle, a button's cap, a trap's spikes | The part moves by itself. Where you place it is its resting position |
+| `LitOnly` | A flame or glowing bulb on a light | The part shows only while the light is on |
+
+To start from nothing, make a **Blueprint Class** from a plugin class such as `InteractableLever`, then add meshes and tags the same way. The mesh needs collision that blocks **Visibility**, or the player can't aim at it.
+
+For custom behavior, use events like `OnInteract` and `OnStateChanged` in the Event Graph.
 
 ---
 
@@ -121,6 +130,8 @@ Enemies use NavMesh pathfinding. You must place a NavMeshBoundsVolume:
 The inventory system (v1.6.0) lets players collect physical items in the world, carry them with quantities, and produce them back into the world when needed. Unlike key pickups (which grant invisible flags), inventory items are things players can see, count, and use.
 
 ### Quick Start — Collectible Item in 3 Minutes
+
+In a hurry? `BP_Gem` is ready to drag in. To make your own:
 
 1. In your `_StudentWork/Lastname_F/` folder, right-click → **Blueprint Class**
 2. Search for **InteractableInventoryItem** as the parent class

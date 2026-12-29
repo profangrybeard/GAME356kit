@@ -14,6 +14,7 @@ AInteractablePickup::AInteractablePickup()
 	PickupSphere->SetupAttachment(RootComponent);
 	PickupSphere->SetSphereRadius(PickupRadius);
 	PickupSphere->SetCollisionProfileName(TEXT("OverlapOnlyPawn"));
+	PickupSphere->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore); // That profile would block the player's look trace to anything inside
 	PickupSphere->SetGenerateOverlapEvents(true);
 	PickupSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision); // Enabled in BeginPlay if needed
 

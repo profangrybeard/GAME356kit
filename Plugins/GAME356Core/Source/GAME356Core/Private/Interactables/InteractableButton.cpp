@@ -12,6 +12,19 @@ AInteractableButton::AInteractableButton()
 	bIsReusable = true;
 }
 
+void AInteractableButton::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// Start the cap where the button's state says it should be
+	FindMovingParts();
+	if (HasMovingParts())
+	{
+		CurrentDepth = bIsActive ? PressDepth : 0.0f;
+		PoseCap();
+	}
+}
+
 void AInteractableButton::OnInteract_Implementation(AActor* InteractingActor)
 {
 	if (!CanInteract(InteractingActor))
@@ -90,6 +103,7 @@ void AInteractableButton::Tick(float DeltaTime)
 
 	// Interpolate depth
 	CurrentDepth = FMath::Lerp(AnimationStartDepth, AnimationTargetDepth, Alpha);
+	PoseCap();
 
 	// Notify Blueprint every tick
 	OnButtonDepthChanged(CurrentDepth, Alpha);
@@ -98,6 +112,7 @@ void AInteractableButton::Tick(float DeltaTime)
 	if (AnimationTimer >= PressAnimationDuration)
 	{
 		CurrentDepth = AnimationTargetDepth;
+		PoseCap();
 		bIsAnimating = false;
 		SetActorTickEnabled(false);
 	}

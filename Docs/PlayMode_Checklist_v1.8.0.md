@@ -1,10 +1,10 @@
 # Play-mode checklist, v1.8.0
 
-Checks the fixes that pass their automated tests but haven't been seen working in Play mode, plus the questions only Play mode can answer. Written against commit `84d9d7f`. IDs match `Kit_Audit_v1.7.0.md`.
+Checks the fixes that pass their automated tests but haven't been seen working in Play mode, plus the questions only Play mode can answer. Updated for the ready-made Blueprints (A1). IDs match `Kit_Audit_v1.7.0.md`.
 
 Tick a box when you see the expected result. If you see something else, leave it empty and write what happened next to it.
 
-Stations 1 to 7 reuse the same test Blueprints, so do the setup first. After that, the stations can be done in any order.
+Do the setup first. After that, the stations can be done in any order.
 
 ## Setup
 
@@ -14,20 +14,9 @@ Stations 1 to 7 reuse the same test Blueprints, so do the setup first. After tha
 - [ ] In World Settings, set GameMode Override to `BP_GAME356_GameMode`. Turn on Enable World Bounds Checks and set Kill Z to `-1000`.
 - [ ] Add a NavMeshBoundsVolume over the floor. Press P: the floor should turn green.
 
-**Test Blueprints**
+**Interactables**
 
-The plugin classes have no mesh of their own (audit item A1), so make these in the same folder. Give each one a Cube. Leave its collision on, because the player's interaction trace has to hit it.
-
-| Blueprint | Parent class | Extra parts |
-|---|---|---|
-| `T_Lever` | InteractableLever | Event On Lever Angle Changed: set the Cube's relative rotation, with New Angle as Pitch |
-| `T_Button` | InteractableButton | Press Depth `20`. Event On Button Depth Changed: set the Cube's relative location, with Z = New Depth × -1 |
-| `T_Light` | InteractableLight | A Point Light. No graph needed |
-| `T_Trap` | InteractableTrap | Move the Cube 200 units to one side. It's the handle you disarm; the trap itself is the empty spot in the middle |
-| `T_Key` | InteractablePickup | None |
-| `T_Item` | InteractableInventoryItem | None |
-
-For doors, use `doorMetal` from `_Kit/Blueprints/Doors`.
+Drag them in from the GAME356 categories in the Place Actors panel: `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key` and `BP_Gem`. For doors, use `doorMetal`. There's nothing to build.
 
 **Level Blueprint keys**
 
@@ -36,6 +25,19 @@ For doors, use `doorMetal` from `_Kit/Blueprints/Doors`.
 - [ ] **H**: Get Player Pawn, Get Component by Class (HealthComponent), print Current Health.
 
 "Link A to B" below means: select A and add B to its Linked Interactables.
+
+## Station 0: The ready-made Blueprints
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | A1 | Look through the GAME356 categories in Place Actors. | The six Blueprints are listed. Plain Lever, Door, Dialogue and the like are gone. |
+| [ ] | A1 | Place `BP_Lever` and `BP_Button` (on a wall). Use each twice. | The handle swings and swings back. The cap presses in and comes back out. |
+| [ ] | A1 | Place `BP_Torch`. Use it twice. | The flame and light go out together, then come back. |
+| [ ] | A1 | Place `BP_SpikeTrap`. Walk onto it. | The spikes come up, you take damage, and they go down about 3 seconds later. |
+| [ ] | A1 | Look at the plate, then at the post beside it. | "Disarm" shows only at the post. |
+| [ ] | A1 | Collect `BP_Key` and `BP_Gem`. | Each shows a "Pick Up" prompt, then disappears. |
+| [ ] | B21 | Put a lever inside a large trigger volume. Aim at it from outside, then from inside. | The "Pull Lever" prompt shows both times. |
+| [ ] | A1 | **Question:** are the sizes and heights comfortable next to the player? | ____ |
 
 ## Station 1: Levers and doors
 
@@ -72,17 +74,17 @@ Place an InteractableTriggerVolume, make it larger than the player, tick Show Vo
 | [ ] | B7 | Step in and stay, then leave. | The door opens after 2 seconds and closes when you leave. |
 | [ ] | B7 | Enter / Exit. Step in and out within a second. | After 2 seconds the door opens, then closes about a second later. |
 | [ ] | B14 | Activation Delay `0`, Propagate Interaction to Linked on. Set the door to Locked with Required Key Tag `Iron`. Walk in without the key. | The door stays shut. |
-| [ ] | B14 | Place a `T_Key` with Key Tag `Iron`. Collect it, then walk in again. | The door opens, away from you. |
+| [ ] | B14 | Place a `BP_Key` with Key Tag `Iron`. Collect it, then walk in again. | The door opens, away from you. |
 
 ## Station 4: Traps
 
-Use `T_Trap`. Press **H** to read your health.
+Use `BP_SpikeTrap`. Press **H** to read your health.
 
 | | ID | Do this | You should see |
 |---|---|---|---|
 | [ ] | B8 | Trigger Delay `1.5`. Step in and straight back out. | No damage. |
 | [ ] | B8 | Step in and stay until it fires. | 25 damage, once. |
-| [ ] | B17 | Trigger Delay `4`. Step in, then disarm it at the handle before it fires. | No damage. The prompt changes to "Arm". |
+| [ ] | B17 | Trigger Delay `4`. Step in, then disarm it at the post before it fires. | No damage. The prompt changes to "Arm". |
 | [ ] | B17 | Wait 10 seconds and step in again. | Nothing: it's still disarmed. |
 | [ ] | B17 | Trigger Delay `0`, Reset Delay `6`. Let it hit you, then disarm it before it resets. Wait 10 seconds and step in. | Nothing: the reset didn't arm it. |
 | [ ] | B18 | Trigger Delay `0`, Reset Delay `2`. Step in and stand still for 10 seconds. | **Decision:** you're hurt once, not every 2 seconds. Is that what you want? ____ |
@@ -101,8 +103,8 @@ Use `T_Trap`. Press **H** to read your health.
 
 | | ID | Do this | You should see |
 |---|---|---|---|
-| [ ] | B9 | `T_Key` with Destroy on Pickup off. Collect it. | The key and its prompt disappear. |
-| [ ] | B2 | `T_Item` with Item Tag `Gem`, Item Display Name `Gem`, Quantity `3`. Collect it and press **Y**. | 3 |
+| [ ] | B9 | `BP_Key` with Destroy on Pickup off. Collect it. | The key and its prompt disappear. |
+| [ ] | B2 | `BP_Gem` with Quantity `3`. Collect it and press **Y**. | 3 |
 | [ ] | B2 | Press **T** to drop one, then **Y**. | 2. The dropped item's prompt says "Pick Up Gem". |
 | [ ] | B2 | Collect the dropped item and press **Y**. | 3 |
 
@@ -125,7 +127,6 @@ If the C1 row fails, make a Blueprint child of PatrolPath instead. Add the Scene
 | [ ] | B1 | Turn Loop Path off. Assign the path to a `BP_Enemy_Melee` and stay out of its sight. | It walks to the last waypoint and all the way back to the first. |
 | [ ] | B1 | Assign the same path to a second enemy placed at the other end. | Both walk the full path without affecting each other. |
 | [ ] | B13 | Let an enemy see you and run in a wide circle. | **Question:** does the chase look smooth, or does it stutter? ____ |
-| [ ] | C4 | Drag a plain EnemyCharacterBase from Place Actors into the level. Press Play. | **Question:** does it place, and can you see it? ____ |
 
 ## Station 9: Reach and combat
 
@@ -139,6 +140,6 @@ If the C1 row fails, make a Blueprint child of PatrolPath instead. Add the Scene
 
 - Any row that didn't match, with what happened instead.
 - Your B18 decision.
-- Answers to the questions: B10, B13, C1 (two rows), C2, C3 (two rows) and C4.
+- Answers to the questions: B10, B13, C1 (two rows), C2, C3 (two rows) and the sizes question in station 0.
 
-Don't commit the test level or the `T_` Blueprints. They're only for this check.
+Don't commit the test level. It's only for this check.

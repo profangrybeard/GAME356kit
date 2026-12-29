@@ -15,6 +15,7 @@ AInteractableTriggerVolume::AInteractableTriggerVolume()
 	TriggerBox->SetupAttachment(RootComponent);
 	TriggerBox->SetBoxExtent(BoxExtent);
 	TriggerBox->SetCollisionProfileName(TEXT("OverlapOnlyPawn"));
+	TriggerBox->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore); // That profile would block the player's look trace to anything inside
 	TriggerBox->SetGenerateOverlapEvents(true);
 	TriggerBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	TriggerBox->SetHiddenInGame(true); // Hidden by default, overridden in BeginPlay

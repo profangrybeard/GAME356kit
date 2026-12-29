@@ -9,7 +9,9 @@
 /**
  * A lever that can be pulled to toggle state.
  * Provides smooth tick-based animation between Off and On angles.
- * Students: Override OnLeverAngleChanged in Blueprint to rotate a lever mesh.
+ * Students: give the part that swings the component tag "Moving" and the lever tilts it by itself
+ * (Pitch, from Off Angle to On Angle, starting from where you placed it). For anything else,
+ * use the On Lever Angle Changed event.
  */
 UCLASS(Blueprintable, ClassGroup=(GAME356))
 class GAME356CORE_API AInteractableLever : public AInteractableBase
@@ -101,4 +103,7 @@ private:
 	float AnimationTimer = 0.0f;
 	float AnimationStartAngle = 0.0f;
 	float AnimationTargetAngle = 0.0f;
+
+	/** Tilt the parts tagged "Moving" to CurrentAngle */
+	void PoseHandle() { PoseMovingParts(FVector::ZeroVector, FRotator(CurrentAngle, 0.0f, 0.0f)); }
 };
