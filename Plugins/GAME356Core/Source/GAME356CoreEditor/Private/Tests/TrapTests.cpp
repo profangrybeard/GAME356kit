@@ -1,0 +1,98 @@
+// Copyright (c) 2026 Tim Lindsey. SPDX-License-Identifier: MIT
+//
+// Traps hurt whoever is inside when they fire (audit item B8). With a TriggerDelay, stepping out in
+// time is safe, and someone who walked in after the trap was set off is hurt too.
+
+#include "CoreMinimal.h"
+#include "Misc/AutomationTest.h"
+#include "AI/EnemyCharacterBase.h"
+#include "Components/HealthComponent.h"
+#include "Interactables/InteractableTrap.h"
+#include "GAME356TestUtils.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace GAME356TrapTests
+{
+	const FVector Outside(0.0, 5000.0, 0.0);
+
+	AInteractableTrap* MakeTrap(UWorld* World, const FVector& Location, float Delay)
+	{
+		AInteractableTrap* Trap = World->SpawnActorDeferred<AInteractableTrap>(
+			AInteractableTrap::StaticClass(), FTransform(Location));
+		Trap->TriggerDelay = Delay;
+		Trap->TrapExtent = FVector(300.0);
+		Trap->Damage = 25.0f;
+		Trap->FinishSpawning(FTransform(Location));
+		return Trap;
+	}
+
+	AEnemyCharacterBase* MakePawn(UWorld* World, const FVector& Location)
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		return World->SpawnActor<AEnemyCharacterBase>(AEnemyCharacterBase::StaticClass(), Location, FRotator::ZeroRotator, Params);
+	}
+
+	void MoveTo(AActor* Actor, const FVector& Location)
+	{
+		Actor->SetActorLocation(Location, /*bSweep=*/false, nullptr, ETeleportType::TeleportPhysics);
+	}
+
+	void Wait(UWorld* World, float Seconds)
+	{
+		for (float T = 0.0f; T < Seconds - KINDA_SMALL_NUMBER; T += 0.1f)
+		{
+			GAME356Tests::TickTimers(World, 0.1f);
+		}
+	}
+
+	float DamageTaken(const AEnemyCharacterBase* Pawn)
+	{
+		return Pawn->HealthComp->MaxHealth - Pawn->HealthComp->CurrentHealth;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356TrapDelayTest, "GAME356.Trap.HurtsWhoeverIsInsideWhenItFires",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356TrapDelayTest::RunTest(const FString& Parameters)
+{
+	using namespace GAME356TrapTests;
+	GAME356Tests::FTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+	TestWorld.AddGameMode(); // pawns ignore damage without one
+
+	AEnemyCharacterBase* First = MakePawn(World, Outside);
+	AEnemyCharacterBase* Second = MakePawn(World, Outside + FVector(1000.0, 0.0, 0.0));
+
+	// Delayed: First sets it off and steps out, Second walks in before it fires.
+	AInteractableTrap* Delayed = MakeTrap(World, FVector::ZeroVector, 1.0f);
+	MoveTo(First, FVector::ZeroVector);
+	TestTrue(TEXT("First is inside the trap"), Delayed->IsOverlappingActor(First));
+	Wait(World, 0.5f);
+	TestEqual(TEXT("No damage before the delay ends"), DamageTaken(First), 0.0f);
+	MoveTo(First, Outside);
+	MoveTo(Second, FVector(100.0, 0.0, 0.0));
+	TestTrue(TEXT("Second is inside the trap"), Delayed->IsOverlappingActor(Second));
+	Wait(World, 1.0f);
+	TestTrue(TEXT("The trap fired"), Delayed->bIsActive);
+	TestEqual(TEXT("Stepping out in time is safe"), DamageTaken(First), 0.0f);
+	TestEqual(TEXT("Whoever is inside gets hurt"), DamageTaken(Second), 25.0f);
+
+	// No delay: the pawn that steps in is hurt at once, exactly once.
+	const FVector InstantLocation(10000.0, 0.0, 0.0);
+	AInteractableTrap* Instant = MakeTrap(World, InstantLocation, 0.0f);
+	MoveTo(First, InstantLocation);
+	TestTrue(TEXT("The instant trap fired"), Instant->bIsActive);
+	TestEqual(TEXT("Instant trap hurts once"), DamageTaken(First), 25.0f);
+
+	// A Blueprint call names its victim, who is hurt wherever they are, even after a delay.
+	AInteractableTrap* Manual = MakeTrap(World, FVector(20000.0, 0.0, 0.0), 1.0f);
+	Manual->TriggerTrap(First);
+	Wait(World, 1.5f);
+	TestEqual(TEXT("TriggerTrap hurts the victim it names"), DamageTaken(First), 50.0f);
+	return true;
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

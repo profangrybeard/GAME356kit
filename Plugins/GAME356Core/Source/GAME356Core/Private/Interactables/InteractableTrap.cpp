@@ -54,6 +54,12 @@ void AInteractableTrap::OnTrapOverlapBegin(UPrimitiveComponent* OverlappedComp, 
 	if (OtherActor && OtherActor->IsA<APawn>())
 	{
 		TriggerTrap(OtherActor);
+
+		// With a delay, stepping in only sets the trap off. Whoever is inside when it fires gets hurt.
+		if (GetWorldTimerManager().IsTimerActive(TriggerTimerHandle))
+		{
+			PendingVictim = nullptr;
+		}
 	}
 }
 
@@ -104,17 +110,34 @@ void AInteractableTrap::TriggerTrap(AActor* Victim)
 
 void AInteractableTrap::ExecuteTrigger()
 {
-	if (PendingVictim.IsValid() && Damage > 0.0f)
+	// Everyone standing in the trap, plus a victim named by a Blueprint call to TriggerTrap
+	TArray<AActor*> Victims;
+	if (bTriggerOnOverlap)
 	{
-		AActor* Victim = PendingVictim.Get();
-		UGameplayStatics::ApplyDamage(
-			Victim,
-			Damage,
-			nullptr,
-			this,
-			UDamageType::StaticClass()
-		);
-		OnTrapDamage(Victim, Damage);
+		TrapTriggerBox->GetOverlappingActors(Victims, APawn::StaticClass());
+	}
+	if (AActor* Named = PendingVictim.Get())
+	{
+		Victims.AddUnique(Named);
+	}
+
+	if (Damage > 0.0f)
+	{
+		for (AActor* Victim : Victims)
+		{
+			if (!IsValid(Victim))
+			{
+				continue; // Destroyed by an earlier hit
+			}
+			UGameplayStatics::ApplyDamage(
+				Victim,
+				Damage,
+				nullptr,
+				this,
+				UDamageType::StaticClass()
+			);
+			OnTrapDamage(Victim, Damage);
+		}
 	}
 
 	SetActive(true);

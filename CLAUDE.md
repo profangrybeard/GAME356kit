@@ -89,7 +89,7 @@ Linking lets one interactable drive others with no Blueprint.
 | InteractableLever | Levers | OffAngle, OnAngle, bFollowLinkedDoors |
 | InteractableButton | Buttons | bIsMomentary (presses and pops back after ResetDelay) |
 | InteractableLight | Torches, lamps, braziers | bIsLit, bCanToggle |
-| InteractableTrap | Traps that damage the player and enemies | Damage, TriggerDelay, bTriggerOnOverlap, TrapExtent, bCanReset, ResetDelay. Interacting arms or disarms it. |
+| InteractableTrap | Traps that damage the player and enemies | Damage, TriggerDelay, bTriggerOnOverlap, TrapExtent, bCanReset, ResetDelay. It hurts everyone inside at the moment it fires, so with a TriggerDelay the player can step out in time. Interacting arms or disarms it. |
 | InteractablePickup | Keys and flags | KeyTag (matches a door's RequiredKeyTag), ItemName, bAutoPickupOnOverlap |
 | InteractableInventoryItem | Physical items with quantities | ItemTag, Quantity, bAutoPickupOnOverlap. Can be spawned back into the world. |
 | InteractableReadable | Notes, books, signs | Title, BodyText, illustration |

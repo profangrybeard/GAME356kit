@@ -6,8 +6,10 @@
 
 #include "CoreMinimal.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/GameModeBase.h"
 #include "GameFramework/WorldSettings.h"
 #include "TimerManager.h"
 
@@ -40,6 +42,14 @@ namespace GAME356Tests
 		{
 			GEngine->DestroyWorldContext(World);
 			World->DestroyWorld(false);
+		}
+
+		/** Give the world a game mode. Pawns ignore all damage without one. */
+		void AddGameMode()
+		{
+			World->SetGameInstance(NewObject<UGameInstance>(GEngine));
+			World->GetWorldSettings()->DefaultGameMode = AGameModeBase::StaticClass();
+			World->SetGameMode(FURL());
 		}
 
 		FTestWorld(const FTestWorld&) = delete;

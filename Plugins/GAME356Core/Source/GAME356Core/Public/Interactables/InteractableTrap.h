@@ -30,7 +30,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap")
 	float Damage = 25.0f;
 
-	/** Delay before trap activates after triggered (seconds) */
+	/** Seconds between being set off and firing. The trap hurts whoever is inside when it fires, so stepping out in time is safe. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap")
 	float TriggerDelay = 0.0f;
 
@@ -58,7 +58,7 @@ public:
 	// FUNCTIONS
 	// ============================================
 
-	/** Manually trigger the trap */
+	/** Manually trigger the trap. When it fires it hurts Victim, wherever they are, and anyone inside if bTriggerOnOverlap is on. */
 	UFUNCTION(BlueprintCallable, Category = "Trap")
 	void TriggerTrap(AActor* Victim);
 
@@ -78,7 +78,7 @@ public:
 	UFUNCTION(BlueprintImplementableEvent, Category = "Trap|Events")
 	void OnTrapTriggered(AActor* Victim);
 
-	/** Called when trap deals damage */
+	/** Called when trap deals damage, once for each pawn hurt */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Trap|Events")
 	void OnTrapDamage(AActor* Victim, float DamageDealt);
 
