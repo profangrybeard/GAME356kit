@@ -171,5 +171,8 @@ private:
 	/** Inputs that were on at the last check */
 	TSet<TWeakObjectPtr<AInteractableBase>> ActiveInputs;
 
+	/** Last known state of each RequiredInteractables slot, kept after its input is destroyed */
+	TArray<bool> InputWasActive;
+
 	FTimerHandle InputResetTimerHandle;
 };

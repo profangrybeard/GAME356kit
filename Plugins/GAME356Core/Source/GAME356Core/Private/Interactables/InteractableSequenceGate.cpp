@@ -48,12 +48,18 @@ void AInteractableSequenceGate::OnWatchedInteractableStateChanged(bool bNewActiv
 
 void AInteractableSequenceGate::EvaluateGateCondition()
 {
-	// Count active required interactables
+	// Count active required interactables. A collected pickup destroys itself and leaves an empty
+	// slot, so an empty slot keeps the last state its input had.
 	CurrentActiveCount = 0;
+	InputWasActive.SetNumZeroed(RequiredInteractables.Num());
 
-	for (AInteractableBase* Required : RequiredInteractables)
+	for (int32 i = 0; i < RequiredInteractables.Num(); ++i)
 	{
-		if (Required && Required->bIsActive)
+		if (IsValid(RequiredInteractables[i]))
+		{
+			InputWasActive[i] = RequiredInteractables[i]->bIsActive;
+		}
+		if (InputWasActive[i])
 		{
 			CurrentActiveCount++;
 		}

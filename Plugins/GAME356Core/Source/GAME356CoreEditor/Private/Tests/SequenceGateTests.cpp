@@ -3,14 +3,16 @@
 // Sequence gates. Ordered (audit item B4): a wrong step drops the levers back down so the puzzle can
 // be started again, and only an input that was just turned on counts as a step.
 // Solved gates stay solved when momentary buttons pop up (B5), and inputs that start on count at
-// the start of play (B6).
+// the start of play (B6). Collected pickups keep counting after they are destroyed (B19).
 
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
+#include "Components/KeyInventoryComponent.h"
 #include "Interactables/InteractableButton.h"
 #include "Interactables/InteractableDoor.h"
 #include "Interactables/InteractableLever.h"
 #include "Interactables/InteractableLight.h"
+#include "Interactables/InteractablePickup.h"
 #include "Interactables/InteractableSequenceGate.h"
 #include "Interactables/InteractableTriggerVolume.h"
 #include "GAME356TestUtils.h"
@@ -203,6 +205,68 @@ bool FGAME356GateStartingStateTest::RunTest(const FString& Parameters)
 
 	LitB->TurnOff();
 	TestFalse(TEXT("All Active: putting a light out un-solves it"), AllLit->bIsActive);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356GateCollectAllTest, "GAME356.Sequence.CountsCollectedPickups",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356GateCollectAllTest::RunTest(const FString& Parameters)
+{
+	using namespace GAME356SequenceTests;
+	GAME356Tests::FTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+
+	AActor* Player = World->SpawnActor<AActor>();
+	NewObject<UKeyInventoryComponent>(Player, TEXT("Keys"))->RegisterComponent();
+	auto MakeKey = [World]() { return World->SpawnActor<AInteractablePickup>(); };
+
+	// Wait out the 2 s before a collected pickup is destroyed, then let Unreal clear it from memory
+	auto WaitUntilGone = [World]()
+	{
+		Wait(World, 2.5f);
+		CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+	};
+
+	auto MakeGate = [World](ESequenceMode Mode, const TArray<AInteractableBase*>& Inputs)
+	{
+		AInteractableSequenceGate* Gate = World->SpawnActorDeferred<AInteractableSequenceGate>(
+			AInteractableSequenceGate::StaticClass(), FTransform::Identity);
+		Gate->SequenceMode = Mode;
+		Gate->MinimumRequired = 2;
+		Gate->RequiredInteractables = Inputs;
+		Gate->FinishSpawning(FTransform::Identity);
+		return Gate;
+	};
+
+	const TArray<AInteractableBase*> Keys = { MakeKey(), MakeKey(), MakeKey() };
+	AInteractableSequenceGate* All = MakeGate(ESequenceMode::AllActive, Keys);
+	AInteractableSequenceGate* AnyTwo = MakeGate(ESequenceMode::MinimumCount, Keys);
+	AInteractableSequenceGate* Broken = MakeGate(ESequenceMode::AllActive,
+		{ World->SpawnActor<AInteractableLever>(), World->SpawnActor<AInteractableLever>() });
+	Wait(World, 0.2f);
+
+	All->RequiredInteractables[0]->OnInteract(Player);
+	WaitUntilGone();
+	TestNull(TEXT("The first key is really gone"), All->RequiredInteractables[0]);
+	TestFalse(TEXT("One key isn't enough"), All->bIsActive || AnyTwo->bIsActive);
+
+	All->RequiredInteractables[1]->OnInteract(Player);
+	TestFalse(TEXT("All Active: two of three isn't enough"), All->bIsActive);
+	TestTrue(TEXT("Minimum Count: two keys solve it"), AnyTwo->bIsActive);
+	WaitUntilGone();
+
+	All->RequiredInteractables[2]->OnInteract(Player);
+	TestTrue(TEXT("All Active: the third key solves it"), All->bIsActive);
+	WaitUntilGone();
+	TestTrue(TEXT("All Active: still solved once every key is gone"), All->CheckGateCondition() && All->bIsActive);
+	TestTrue(TEXT("Minimum Count: still solved once every key is gone"), AnyTwo->CheckGateCondition() && AnyTwo->bIsActive);
+
+	// A lever destroyed before it was ever pulled doesn't count as pulled
+	Broken->RequiredInteractables[0]->Destroy();
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+	Broken->RequiredInteractables[1]->OnInteract(nullptr);
+	TestFalse(TEXT("An unused input that is destroyed doesn't count"), Broken->bIsActive);
 	return true;
 }
 
