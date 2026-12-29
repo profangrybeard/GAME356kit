@@ -13,9 +13,24 @@ void AInteractableLight::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
 
+	// Is Lit is the one setting for the starting state. Is Active just follows it.
+	bIsActive = bIsLit;
+
 	// Preview Is Lit in the editor viewport
 	ApplyLitToComponents();
 }
+
+#if WITH_EDITOR
+bool AInteractableLight::CanEditChange(const FProperty* InProperty) const
+{
+	// Grey out Is Active on lights: Is Lit decides it
+	if (InProperty && InProperty->GetFName() == GET_MEMBER_NAME_CHECKED(AInteractableBase, bIsActive))
+	{
+		return false;
+	}
+	return Super::CanEditChange(InProperty);
+}
+#endif
 
 void AInteractableLight::BeginPlay()
 {
@@ -27,6 +42,7 @@ void AInteractableLight::BeginPlay()
 	// Set initial prompt and visuals
 	UpdateLightPrompt();
 	ApplyLitToComponents();
+	SyncLinkedLightsAtStart();
 
 	// Fire initial state event so Blueprint can set up visuals to match bIsLit
 	// Use a tiny delay to ensure Blueprint is fully initialized
@@ -38,6 +54,7 @@ void AInteractableLight::BeginPlay()
 		{
 			return;
 		}
+		Self->bStartReported = true;
 		if (Self->bIsLit)
 		{
 			Self->OnLightOn();
@@ -48,6 +65,39 @@ void AInteractableLight::BeginPlay()
 		}
 		Self->OnLightStateChanged(Self->bIsLit);
 	});
+}
+
+void AInteractableLight::SyncLinkedLightsAtStart()
+{
+	// With propagate on, linked lights toggle instead of copying, so they may start different on purpose
+	if (bPropagateInteractionToLinked)
+	{
+		return;
+	}
+
+	for (AInteractableBase* Linked : LinkedInteractables)
+	{
+		AInteractableLight* Light = Cast<AInteractableLight>(Linked);
+		if (!Light || Light->bIsLit == bIsLit)
+		{
+			continue;
+		}
+
+		if (Light->bStartReported)
+		{
+			// Already in play (this light was spawned later): a normal state change
+			Light->SetLightState(bIsLit);
+		}
+		else
+		{
+			// Correct its starting state quietly. It fires its own starting events next tick.
+			Light->bIsLit = bIsLit;
+			Light->bIsActive = bIsLit;
+			Light->UpdateLightPrompt();
+			Light->ApplyLitToComponents();
+			Light->SyncLinkedLightsAtStart();
+		}
+	}
 }
 
 void AInteractableLight::ApplyLitToComponents()
@@ -85,7 +135,7 @@ void AInteractableLight::ApplyLitToComponents()
 
 void AInteractableLight::OnInteract_Implementation(AActor* Interactor)
 {
-	if (!bCanToggle)
+	if (!bCanToggle || (!bIsReusable && bHasBeenUsed))
 	{
 		return;
 	}
@@ -102,6 +152,7 @@ void AInteractableLight::OnInteract_Implementation(AActor* Interactor)
 		LastToggleTime = CurrentTime;
 	}
 
+	bHasBeenUsed = true;
 	ToggleLight();
 }
 

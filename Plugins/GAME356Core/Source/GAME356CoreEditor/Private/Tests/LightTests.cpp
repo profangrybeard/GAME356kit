@@ -4,9 +4,11 @@
 
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
+#include "Algo/Reverse.h"
 #include "Components/PointLightComponent.h"
 #include "Particles/ParticleSystemComponent.h"
 #include "Interactables/InteractableLight.h"
+#include "Interactables/InteractableSequenceGate.h"
 #include "Interactables/InteractableDoor.h"
 #include "GAME356TestUtils.h"
 
@@ -92,6 +94,90 @@ bool FGAME356LightFollowsDoorTest::RunTest(const FString& Parameters)
 	Door->CloseDoor();
 	for (int32 i = 0; i < 4; ++i) { GAME356Tests::TickActor(Door, 0.5f); }
 	TestFalse(TEXT("Door fully closed: linked torch's light hides"), Torch.Bulb->IsVisible());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356LightStartSyncTest, "GAME356.Light.LinkedLightsStartInSync",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356LightStartSyncTest::RunTest(const FString& Parameters)
+{
+	GAME356Tests::FTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+
+	auto MakeLight = [World](bool bLit)
+	{
+		AInteractableLight* Light = World->SpawnActorDeferred<AInteractableLight>(AInteractableLight::StaticClass(), FTransform::Identity);
+		Light->bIsLit = bLit;
+		return Light;
+	};
+
+	// Linked light begins play before or after its master: same result. Chain: Master > Middle > Last.
+	for (const bool bMasterFirst : { true, false })
+	{
+		const FString Order = bMasterFirst ? TEXT("Master first: ") : TEXT("Master last: ");
+		AInteractableLight* Master = MakeLight(true);
+		AInteractableLight* Middle = MakeLight(false);
+		AInteractableLight* Last = MakeLight(false);
+		Master->LinkedInteractables = { Middle };
+		Middle->LinkedInteractables = { Last };
+
+		AInteractableSequenceGate* Gate = World->SpawnActorDeferred<AInteractableSequenceGate>(
+			AInteractableSequenceGate::StaticClass(), FTransform::Identity);
+		Gate->RequiredInteractables = { Middle };
+
+		TArray<AActor*> StartOrder = { Master, Middle, Last, Gate };
+		if (!bMasterFirst) { Algo::Reverse(StartOrder); }
+		for (AActor* Actor : StartOrder) { Actor->FinishSpawning(FTransform::Identity); }
+		GAME356Tests::TickTimers(World, 0.1f);
+
+		TestTrue(Order + TEXT("linked light starts lit like its master"), Middle->bIsLit && Middle->bIsActive);
+		TestTrue(Order + TEXT("and so does the light linked to that one"), Last->bIsLit && Last->bIsActive);
+		TestTrue(Order + TEXT("a gate sees the corrected state"), Gate->bIsActive);
+
+		Master->TurnOff();
+		TestFalse(Order + TEXT("turning the master off turns the linked light off"), Middle->bIsLit);
+	}
+
+	// Propagate mode toggles each light, so opposite starting states are kept
+	AInteractableLight* Master = MakeLight(true);
+	AInteractableLight* Opposite = MakeLight(false);
+	Master->bPropagateInteractionToLinked = true;
+	Master->LinkedInteractables = { Opposite };
+	Master->FinishSpawning(FTransform::Identity);
+	Opposite->FinishSpawning(FTransform::Identity);
+	GAME356Tests::TickTimers(World, 0.1f);
+	TestFalse(TEXT("Propagate mode: opposite start is kept"), Opposite->bIsLit);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356LightSettingsTest, "GAME356.Light.SettingsAreHonored",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356LightSettingsTest::RunTest(const FString& Parameters)
+{
+	GAME356Tests::FTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+
+	// Is Reusable off: the player can use it once. Links and Blueprint still work.
+	AInteractableLight* OneUse = World->SpawnActorDeferred<AInteractableLight>(AInteractableLight::StaticClass(), FTransform::Identity);
+	OneUse->bIsLit = false;
+	OneUse->bIsReusable = false;
+	OneUse->ToggleCooldown = 0.0f;
+	OneUse->FinishSpawning(FTransform::Identity);
+	TestTrue(TEXT("One-use light can be used"), OneUse->CanInteract(nullptr));
+	OneUse->OnInteract(nullptr);
+	TestTrue(TEXT("First use lights it"), OneUse->bIsLit);
+	TestFalse(TEXT("No longer usable"), OneUse->CanInteract(nullptr));
+	OneUse->OnInteract(nullptr);
+	TestTrue(TEXT("Second use does nothing"), OneUse->bIsLit);
+	OneUse->TurnOff();
+	TestFalse(TEXT("Blueprint can still turn it off"), OneUse->bIsLit);
+
+	// Is Active follows Is Lit and can't be set by hand on a light
+	const FProperty* IsActive = AInteractableBase::StaticClass()->FindPropertyByName(TEXT("bIsActive"));
+	TestFalse(TEXT("Is Active is greyed out on lights"), OneUse->CanEditChange(IsActive));
+	TestTrue(TEXT("Is Active is editable on doors"), World->SpawnActor<AInteractableDoor>()->CanEditChange(IsActive));
 	return true;
 }
 

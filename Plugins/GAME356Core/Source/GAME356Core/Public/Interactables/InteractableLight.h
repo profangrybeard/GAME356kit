@@ -21,11 +21,15 @@ class GAME356CORE_API AInteractableLight : public AInteractableBase
 public:
 	AInteractableLight();
 
+#if WITH_EDITOR
+	virtual bool CanEditChange(const FProperty* InProperty) const override;
+#endif
+
 	// ============================================
 	// LIGHT CONFIGURATION
 	// ============================================
 
-	/** Is the light currently on? */
+	/** Is the light on? Also decides Is Active. At the start of play, lights linked to this one match it. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|State")
 	bool bIsLit = true;
 
@@ -37,7 +41,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|Config", meta = (DisplayName = "Toggle Lights Automatically"))
 	bool bAutoToggleComponents = true;
 
-	/** Can this light be toggled by the player? */
+	/** Can this light be toggled by the player? For a light that works only once, turn off Is Reusable. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|Config")
 	bool bCanToggle = true;
 
@@ -102,6 +106,12 @@ protected:
 	void ApplyLitToComponents();
 
 private:
+	/** At the start of play, make linked lights match this one (not in propagate mode) */
+	void SyncLinkedLightsAtStart();
+
+	/** Has this light fired its starting OnLightOn/OnLightOff yet? */
+	bool bStartReported = false;
+
 	/** Tracks last toggle time for cooldown */
 	float LastToggleTime = -1.f;
 

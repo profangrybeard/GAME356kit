@@ -88,14 +88,14 @@ Linking lets one interactable drive others with no Blueprint.
 | InteractableDoor | Doors, gates, one-way shortcuts | LockType (Unlocked, Locked needing a key, Barred, Decorative), RequiredKeyTag, OpenDirection (Away From Player, Toward Player, Forward, Backward, Both Ways), OpenAngle, bAutoClose, PairedDoor for double doors |
 | InteractableLever | Levers | OffAngle, OnAngle, bFollowLinkedDoors |
 | InteractableButton | Buttons | bIsMomentary (presses and pops back after ResetDelay) |
-| InteractableLight | Torches, lamps, braziers | bIsLit, bCanToggle |
+| InteractableLight | Torches, lamps, braziers | bIsLit (sets bIsActive too), bCanToggle, bIsReusable. Lights linked to a light start out matching it. |
 | InteractableTrap | Traps that damage the player and enemies | Damage, TriggerDelay, bTriggerOnOverlap, TrapExtent, bCanReset, ResetDelay. It hurts everyone inside at the moment it fires, so with a TriggerDelay the player can step out in time. Interacting arms or disarms it. |
 | InteractablePickup | Keys and flags | KeyTag (matches a door's RequiredKeyTag), ItemName, bAutoPickupOnOverlap |
 | InteractableInventoryItem | Physical items with quantities | ItemTag, Quantity, bAutoPickupOnOverlap. Can be spawned back into the world. |
 | InteractableReadable | Notes, books, signs | Title, BodyText, illustration |
 | InteractableDialogue | A talking object or NPC stand-in | See Dialogue below |
 | InteractableTriggerVolume | Walk-in triggers | ActivationMode (Enter / Exit, Enter Once, Toggle On Enter, While Inside Only), ActivationDelay, RequiredActorTag. With a delay, While Inside Only needs the player to stay in for the whole delay; Enter / Exit commits once they enter: if they already left when the delay ends, it still turns on, stays on for MinimumOnTime (1 second by default) so linked doors and lights visibly react, then turns off. |
-| InteractableSequenceGate | Puzzles: several things must be active, or in order | SequenceMode (All Active, Minimum Count, Ordered Sequence), RequiredInteractables, bResetOnWrongOrder. In Ordered Sequence, a reset also drops the levers back down after a moment (bResetInputs, InputResetDelay). Inputs that start on count right away, except in Ordered Sequence. |
+| InteractableSequenceGate | Puzzles: several things must be active, or in order | SequenceMode (All Active, Minimum Count, Ordered Sequence), RequiredInteractables, bResetOnWrongOrder. In Ordered Sequence, a reset also drops the levers back down after a moment (bResetInputs, InputResetDelay). Inputs that start on count right away, except in Ordered Sequence. For puzzles with an order, use levers or buttons, not pickups: a pickup collected out of order can't be collected again. |
 
 ### Keys and flags (KeyInventoryComponent)
 
