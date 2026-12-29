@@ -1,0 +1,144 @@
+# Play-mode checklist, v1.8.0
+
+Checks the fixes that pass their automated tests but haven't been seen working in Play mode, plus the questions only Play mode can answer. Written against commit `84d9d7f`. IDs match `Kit_Audit_v1.7.0.md`.
+
+Tick a box when you see the expected result. If you see something else, leave it empty and write what happened next to it.
+
+Stations 1 to 7 reuse the same test Blueprints, so do the setup first. After that, the stations can be done in any order.
+
+## Setup
+
+**Level**
+
+- [ ] Make a new level in your own `_StudentWork` folder with a floor and a Player Start.
+- [ ] In World Settings, set GameMode Override to `BP_GAME356_GameMode`. Turn on Enable World Bounds Checks and set Kill Z to `-1000`.
+- [ ] Add a NavMeshBoundsVolume over the floor. Press P: the floor should turn green.
+
+**Test Blueprints**
+
+The plugin classes have no mesh of their own (audit item A1), so make these in the same folder. Give each one a Cube. Leave its collision on, because the player's interaction trace has to hit it.
+
+| Blueprint | Parent class | Extra parts |
+|---|---|---|
+| `T_Lever` | InteractableLever | Event On Lever Angle Changed: set the Cube's relative rotation, with New Angle as Pitch |
+| `T_Button` | InteractableButton | Press Depth `20`. Event On Button Depth Changed: set the Cube's relative location, with Z = New Depth × -1 |
+| `T_Light` | InteractableLight | A Point Light. No graph needed |
+| `T_Trap` | InteractableTrap | Move the Cube 200 units to one side. It's the handle you disarm; the trap itself is the empty spot in the middle |
+| `T_Key` | InteractablePickup | None |
+| `T_Item` | InteractableInventoryItem | None |
+
+For doors, use `doorMetal` from `_Kit/Blueprints/Doors`.
+
+**Level Blueprint keys**
+
+- [ ] **T**: Get Player Pawn, Get Component by Class (InventoryComponent), Spawn Item. Item Tag `Gem`, location 200 units in front of the player.
+- [ ] **Y**: same component, Get Item Count (`Gem`), Print String.
+- [ ] **H**: Get Player Pawn, Get Component by Class (HealthComponent), print Current Health.
+
+"Link A to B" below means: select A and add B to its Linked Interactables.
+
+## Station 1: Levers and doors
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | A6 | Link a lever to a door. Pull the lever, then close the door by hand. | The lever moves back to off by itself. |
+| [ ] | A6 | Pull the lever once more. | The door opens on that first pull. |
+| [ ] | A4 | Make a child of `doorMetal` with Event On State Changed and a Print String. Link a lever to it and pull. | The text prints and the door still opens. |
+| [ ] | B10 | Place a door with Is Active ticked. Press Play. | **Question:** does it look open or closed? ____ |
+
+## Station 2: Sequence gates
+
+Place an InteractableSequenceGate. Add the inputs to Required Interactables and link the gate to a door.
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | B4 | Three levers, Ordered Sequence. Pull 1, then 3. | Lever 3 moves, then both drop back after about a second. |
+| [ ] | B4 | Pull 1, 2, 3. | The door opens. |
+| [ ] | B4 | Lower lever 2. | The door closes and the other two levers drop. |
+| [ ] | B5 | Three buttons with Is Momentary on, Ordered Sequence. Press 1, 2, 3. | The door opens and stays open after the last button pops up. |
+| [ ] | B6 | Two lights with Is Lit on, All Active. Press Play. | The door opens straight away. |
+| [ ] | B6 | Put one light out. | The door closes. |
+| [ ] | B19 | Three keys, All Active. Collect two. Wait 3 seconds, open the console with `~` and run `obj gc`. Collect the third. | The door opens. |
+
+`obj gc` makes Unreal clear destroyed actors now. Otherwise it can take about a minute.
+
+## Station 3: Trigger volumes
+
+Place an InteractableTriggerVolume, make it larger than the player, tick Show Volume in Game, and link it to a door. Set Activation Delay to `2` for the B7 rows.
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | B7 | While Inside Only. Step in and out within a second. | Nothing happens. |
+| [ ] | B7 | Step in and stay, then leave. | The door opens after 2 seconds and closes when you leave. |
+| [ ] | B7 | Enter / Exit. Step in and out within a second. | After 2 seconds the door opens, then closes about a second later. |
+| [ ] | B14 | Activation Delay `0`, Propagate Interaction to Linked on. Set the door to Locked with Required Key Tag `Iron`. Walk in without the key. | The door stays shut. |
+| [ ] | B14 | Place a `T_Key` with Key Tag `Iron`. Collect it, then walk in again. | The door opens, away from you. |
+
+## Station 4: Traps
+
+Use `T_Trap`. Press **H** to read your health.
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | B8 | Trigger Delay `1.5`. Step in and straight back out. | No damage. |
+| [ ] | B8 | Step in and stay until it fires. | 25 damage, once. |
+| [ ] | B17 | Trigger Delay `4`. Step in, then disarm it at the handle before it fires. | No damage. The prompt changes to "Arm". |
+| [ ] | B17 | Wait 10 seconds and step in again. | Nothing: it's still disarmed. |
+| [ ] | B17 | Trigger Delay `0`, Reset Delay `6`. Let it hit you, then disarm it before it resets. Wait 10 seconds and step in. | Nothing: the reset didn't arm it. |
+| [ ] | B18 | Trigger Delay `0`, Reset Delay `2`. Step in and stand still for 10 seconds. | **Decision:** you're hurt once, not every 2 seconds. Is that what you want? ____ |
+
+## Station 5: Lights
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | B11 | Select a light in the editor. | Is Active is greyed out. |
+| [ ] | B11 | Link a light with Is Lit on to one with it off. Press Play. | Both start lit. |
+| [ ] | B11 | Turn Is Reusable off. Use the light twice. | It changes once. After that there's no prompt. |
+| [ ] | B20 | Set an Activate Sound and a Deactivate Sound. Leave Interact Sound empty. Toggle the light. | You hear the matching sound each time. |
+| [ ] | B20 | Turn Can Toggle off and look at the light. | No prompt. |
+
+## Station 6: Pickups and inventory
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | B9 | `T_Key` with Destroy on Pickup off. Collect it. | The key and its prompt disappear. |
+| [ ] | B2 | `T_Item` with Item Tag `Gem`, Item Display Name `Gem`, Quantity `3`. Collect it and press **Y**. | 3 |
+| [ ] | B2 | Press **T** to drop one, then **Y**. | 2. The dropped item's prompt says "Pick Up Gem". |
+| [ ] | B2 | Collect the dropped item and press **Y**. | 3 |
+
+## Station 7: Encounters
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | B3 | Place an EncounterTrigger in the air just past the edge of the floor. Set Enemy Class to `BP_Enemy_Melee` and Enemy Count to `2`. Make Trigger Extent large enough to reach the floor. Link it to an open door. Walk in. | The door closes and is barred. The enemies fall. A few seconds later the door can be opened again. |
+| [ ] | C1 | Select an EncounterTrigger in the level. Add two Scene Components to it, then try to pick them in Spawn Points. | **Question:** can you pick them in the Details panel? ____ |
+
+## Station 8: Enemies and patrols
+
+If the C1 row fails, make a Blueprint child of PatrolPath instead. Add the Scene Components there and set Patrol Points in its Construction Script.
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | C1 | Place a PatrolPath. Add four Scene Components to it, spread them out, and try to pick them in Patrol Points. | **Question:** can you pick them in the Details panel? ____ |
+| [ ] | B12 | Place a second path the same way. Move the first one. | Both paths keep their green lines. |
+| [ ] | B12 | Delete one path. | Only its lines disappear. |
+| [ ] | B1 | Turn Loop Path off. Assign the path to a `BP_Enemy_Melee` and stay out of its sight. | It walks to the last waypoint and all the way back to the first. |
+| [ ] | B1 | Assign the same path to a second enemy placed at the other end. | Both walk the full path without affecting each other. |
+| [ ] | B13 | Let an enemy see you and run in a wide circle. | **Question:** does the chase look smooth, or does it stutter? ____ |
+| [ ] | C4 | Drag a plain EnemyCharacterBase from Place Actors into the level. Press Play. | **Question:** does it place, and can you see it? ____ |
+
+## Station 9: Reach and combat
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | C2 | Walk toward a lever until its prompt appears. Try it with the camera level, then looking down. | **Question:** is the reach comfortable, or do you have to stand too close? ____ |
+| [ ] | C3 | Attack a `BP_Enemy_Melee`. | **Question:** does it take damage and die? ____ |
+| [ ] | C3 | Place a `BP_CombatEnemy` and let it hit you. Press **H** before and after. | **Question:** does your health go down? ____ |
+
+## What I need back
+
+- Any row that didn't match, with what happened instead.
+- Your B18 decision.
+- Answers to the questions: B10, B13, C1 (two rows), C2, C3 (two rows) and C4.
+
+Don't commit the test level or the `T_` Blueprints. They're only for this check.
