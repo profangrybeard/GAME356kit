@@ -79,6 +79,7 @@ void AInteractablePickup::CollectPickup(AActor* Collector)
 		return;
 	}
 
+	SetLastInteractor(Collector); // linked doors open away from them and check them for a key
 	bHasBeenCollected = true;
 	bHasBeenUsed = true; // No more "Pick Up" prompt
 

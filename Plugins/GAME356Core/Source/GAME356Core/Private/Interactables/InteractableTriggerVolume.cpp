@@ -72,6 +72,7 @@ void AInteractableTriggerVolume::OnOverlapBegin(UPrimitiveComponent* OverlappedC
 
 	// Track this actor
 	ActorsInVolume.Add(OtherActor);
+	SetLastInteractor(OtherActor); // linked doors open away from them and check them for a key
 
 	// Fire enter event
 	OnActorEnteredVolume(OtherActor);
@@ -154,6 +155,8 @@ void AInteractableTriggerVolume::OnOverlapEnd(UPrimitiveComponent* OverlappedCom
 		return !Ref.IsValid() || Ref.Get() == OtherActor;
 	});
 
+	SetLastInteractor(OtherActor);
+
 	// Fire exit event
 	OnActorExitedVolume(OtherActor);
 
@@ -197,6 +200,7 @@ void AInteractableTriggerVolume::OnOverlapEnd(UPrimitiveComponent* OverlappedCom
 void AInteractableTriggerVolume::DelayedActivation()
 {
 	AActor* Activator = PendingActivator.IsValid() ? PendingActivator.Get() : nullptr;
+	SetLastInteractor(Activator);
 
 	switch (ActivationMode)
 	{

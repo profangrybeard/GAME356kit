@@ -9,13 +9,21 @@
 #include "TimerManager.h"
 #include "Engine/StaticMeshActor.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
 #include "Components/HealthComponent.h"
+#include "Components/InventoryComponent.h"
+#include "Components/KeyInventoryComponent.h"
 #include "AI/EncounterTrigger.h"
 #include "AI/EnemyCharacterBase.h"
 #include "Interactables/InteractableDoor.h"
+#include "Interactables/InteractableInventoryItem.h"
 #include "Interactables/InteractableLever.h"
 #include "Interactables/InteractableLight.h"
+#include "Interactables/InteractablePickup.h"
 #include "Interactables/InteractableSequenceGate.h"
+#include "Interactables/InteractableTrap.h"
+#include "Interactables/InteractableTriggerVolume.h"
 #include "GAME356TestUtils.h"
 #include "GAME356TestActors.h"
 
@@ -352,6 +360,84 @@ bool FGAME356EncounterSealsDoorsTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Open on clear: door opens when the last enemy dies"), Gate->IsFullyOpen());
 		TestEqual(TEXT("Open on clear: door is unlocked"), Gate->GetLockType(), EDoorLockType::None);
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356LinkPassesPlayerTest, "GAME356.Linking.LockedDoorChecksWhoeverSetItOff",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356LinkPassesPlayerTest::RunTest(const FString& Parameters)
+{
+	using namespace GAME356LinkedDoorTests;
+	GAME356Tests::FTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const FName Key(TEXT("Iron"));
+	const FVector Away(0.0, 50000.0, 0.0);
+	auto MakeCharacter = [&](bool bWithKey)
+	{
+		ACharacter* Character = World->SpawnActor<ACharacter>(ACharacter::StaticClass(), Away, FRotator::ZeroRotator, Params);
+		UKeyInventoryComponent* Keys = NewObject<UKeyInventoryComponent>(Character, TEXT("Keys"));
+		Keys->RegisterComponent();
+		NewObject<UInventoryComponent>(Character, TEXT("Items"))->RegisterComponent();
+		if (bWithKey) { Keys->AddKey(Key); }
+		return Character;
+	};
+	ACharacter* Player = MakeCharacter(true);
+	ACharacter* Stranger = MakeCharacter(false);
+
+	// Each master drives its own locked door, with propagate on
+	double NextY = 0.0;
+	auto LinkLockedDoor = [&](AInteractableBase* Master)
+	{
+		NextY += 2000.0;
+		AInteractableDoor* Door = MakeDoor(World, FVector(0.0, NextY, 0.0), false, EDoorLockType::Locked);
+		Door->RequiredKeyTag = Key;
+		Master->bPropagateInteractionToLinked = true;
+		Master->LinkedInteractables = { Door };
+		return Door;
+	};
+
+	const FVector VolumeSpot(20000.0, 0.0, 0.0);
+	AInteractableTriggerVolume* Volume = World->SpawnActor<AInteractableTriggerVolume>(VolumeSpot, FRotator::ZeroRotator);
+	Volume->ActivationMode = ETriggerActivation::ToggleOnEnter;
+	AInteractableDoor* VolumeDoor = LinkLockedDoor(Volume);
+	Stranger->SetActorLocation(VolumeSpot);
+	TestTrue(TEXT("Trigger volume: door stays shut for someone without the key"), Volume->bIsActive && VolumeDoor->IsFullyClosed());
+	Player->SetActorLocation(VolumeSpot);
+	TestFalse(TEXT("Trigger volume: door opens for whoever has the key"), VolumeDoor->IsFullyClosed());
+
+	AInteractablePickup* Pickup = World->SpawnActor<AInteractablePickup>();
+	AInteractableDoor* PickupDoor = LinkLockedDoor(Pickup);
+	Pickup->OnInteract(Player);
+	TestFalse(TEXT("Pickup: door opens"), PickupDoor->IsFullyClosed());
+
+	AInteractableInventoryItem* Item = World->SpawnActor<AInteractableInventoryItem>();
+	Item->ItemTag = TEXT("Gem");
+	AInteractableDoor* ItemDoor = LinkLockedDoor(Item);
+	Item->OnInteract(Player);
+	TestFalse(TEXT("Inventory item: door opens"), ItemDoor->IsFullyClosed());
+
+	AInteractableTrap* Trap = World->SpawnActor<AInteractableTrap>(FVector(30000.0, 0.0, 0.0), FRotator::ZeroRotator);
+	AInteractableDoor* TrapDoor = LinkLockedDoor(Trap);
+	Trap->TriggerTrap(Player);
+	TestFalse(TEXT("Trap: door opens"), TrapDoor->IsFullyClosed());
+
+	// Nobody known: falls back to the player
+	APlayerController* Controller = World->SpawnActor<APlayerController>();
+	Controller->SetPawn(Player);
+	TestTrue(TEXT("The test world has a player"), UGameplayStatics::GetPlayerPawn(World, 0) == Player);
+	AInteractableLever* Input = World->SpawnActor<AInteractableLever>();
+	AInteractableSequenceGate* Gate = World->SpawnActorDeferred<AInteractableSequenceGate>(
+		AInteractableSequenceGate::StaticClass(), FTransform::Identity);
+	Gate->RequiredInteractables = { Input };
+	Gate->FinishSpawning(FTransform::Identity);
+	AInteractableDoor* GateDoor = LinkLockedDoor(Gate);
+	Input->SetActive(true);
+	TestTrue(TEXT("Sequence gate: solved"), Gate->bIsActive);
+	TestFalse(TEXT("Sequence gate: door opens for the player's key"), GateDoor->IsFullyClosed());
 	return true;
 }
 

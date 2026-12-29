@@ -82,6 +82,7 @@ void AInteractableInventoryItem::CollectItem(AActor* Collector)
 		return;
 	}
 
+	SetLastInteractor(Collector); // linked doors open away from them and check them for a key
 	bHasBeenCollected = true;
 
 	// Add item to inventory — GetClass() captures the student's BP class for spawn-back

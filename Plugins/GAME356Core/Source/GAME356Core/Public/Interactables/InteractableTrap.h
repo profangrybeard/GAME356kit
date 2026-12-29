@@ -66,7 +66,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Trap")
 	void ArmTrap();
 
-	/** Disarm the trap (prevent triggering) */
+	/** Disarm the trap (prevent triggering). During TriggerDelay this stops the trap from firing. It stays disarmed until armed again. */
 	UFUNCTION(BlueprintCallable, Category = "Trap")
 	void DisarmTrap();
 
@@ -109,6 +109,9 @@ protected:
 		bool bFromSweep, const FHitResult& SweepResult);
 
 private:
+	/** Disarmed on purpose, so a reset must not arm it again. bIsArmed is also off while the trap is going off. */
+	bool bIsDisarmed = false;
+
 	FTimerHandle TriggerTimerHandle;
 	FTimerHandle ResetTimerHandle;
 

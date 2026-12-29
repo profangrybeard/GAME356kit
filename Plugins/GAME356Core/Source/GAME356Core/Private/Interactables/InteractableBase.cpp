@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Tim Lindsey. SPDX-License-Identifier: MIT
 
 #include "Interactables/InteractableBase.h"
+#include "Kismet/GameplayStatics.h"
 
 AInteractableBase::AInteractableBase()
 {
@@ -108,6 +109,14 @@ void AInteractableBase::SyncLinkedInteractables()
 
 	bIsSyncingLinked = true;
 
+	// Who set this off. When nobody is known (an encounter clearing, a gate solved at the start of
+	// play), it's the player: linked doors check them for a key and open away from them.
+	AActor* Interactor = LastInteractor.Get();
+	if (!Interactor)
+	{
+		Interactor = UGameplayStatics::GetPlayerPawn(this, 0);
+	}
+
 	for (AInteractableBase* Linked : LinkedInteractables)
 	{
 		// Skip the master that drove this change: it's already in the new state, and
@@ -120,7 +129,6 @@ void AInteractableBase::SyncLinkedInteractables()
 			if (bPropagateInteractionToLinked)
 			{
 				// Let the linked interactable run its own interaction logic
-				AActor* Interactor = LastInteractor.Get();
 				Linked->SetLastInteractor(Interactor);
 				Linked->LinkMaster = this;
 				Linked->OnInteract(Interactor);
@@ -130,7 +138,7 @@ void AInteractableBase::SyncLinkedInteractables()
 			else if (Linked->bIsActive != bIsActive)
 			{
 				// Pass the player along so a linked door opens away from them
-				Linked->SetLastInteractor(LastInteractor.Get());
+				Linked->SetLastInteractor(Interactor);
 				Linked->bIsActive = bIsActive;
 				Linked->NativeOnStateChanged(bIsActive);
 				Linked->OnStateChanged(bIsActive);

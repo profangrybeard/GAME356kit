@@ -27,6 +27,13 @@ void AInteractableTrap::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// A trap placed disarmed offers "Arm"
+	if (!bIsArmed)
+	{
+		bIsDisarmed = true;
+		InteractionPrompt = FText::FromString("Arm");
+	}
+
 	// Set trigger box extent from property
 	TrapTriggerBox->SetBoxExtent(TrapExtent);
 
@@ -65,8 +72,12 @@ void AInteractableTrap::OnTrapOverlapBegin(UPrimitiveComponent* OverlappedComp, 
 
 void AInteractableTrap::OnInteract_Implementation(AActor* InteractingActor)
 {
-	// Interaction disarms/arms the trap rather than triggering it
-	if (bIsArmed)
+	// Interaction disarms/arms the trap rather than triggering it. A trap that has gone off and
+	// will hit or reset by itself still counts as armed.
+	const FTimerManager& Timers = GetWorldTimerManager();
+	const bool bGoingOff = Timers.IsTimerActive(TriggerTimerHandle);
+	const bool bResetting = Timers.IsTimerActive(ResetTimerHandle);
+	if (bIsArmed || bGoingOff || (bResetting && !bIsDisarmed))
 	{
 		DisarmTrap();
 	}
@@ -90,6 +101,7 @@ void AInteractableTrap::TriggerTrap(AActor* Victim)
 
 	bIsArmed = false;
 	PendingVictim = Victim;
+	SetLastInteractor(Victim); // passed on to linked interactables
 	OnTrapTriggered(Victim);
 
 	if (TriggerDelay > 0.0f)
@@ -152,6 +164,10 @@ void AInteractableTrap::ExecuteTrigger()
 			false
 		);
 	}
+	else
+	{
+		InteractionPrompt = FText::FromString("Arm"); // Spent until someone arms it again
+	}
 
 	PendingVictim = nullptr;
 }
@@ -159,12 +175,21 @@ void AInteractableTrap::ExecuteTrigger()
 void AInteractableTrap::ResetTrap()
 {
 	SetActive(false);
-	bIsArmed = true;
+	bIsArmed = !bIsDisarmed; // Disarmed while resetting: stays disarmed
 	OnTrapReset();
 }
 
 void AInteractableTrap::ArmTrap()
 {
+	bIsDisarmed = false;
+
+	// Arming a trap that is still resetting finishes the reset now
+	if (GetWorldTimerManager().IsTimerActive(ResetTimerHandle))
+	{
+		GetWorldTimerManager().ClearTimer(ResetTimerHandle);
+		ResetTrap();
+	}
+
 	bIsArmed = true;
 	InteractionPrompt = FText::FromString("Disarm");
 	OnTrapArmed();
@@ -172,6 +197,11 @@ void AInteractableTrap::ArmTrap()
 
 void AInteractableTrap::DisarmTrap()
 {
+	// Already set off but not fired yet: stop it
+	GetWorldTimerManager().ClearTimer(TriggerTimerHandle);
+	PendingVictim = nullptr;
+
+	bIsDisarmed = true;
 	bIsArmed = false;
 	InteractionPrompt = FText::FromString("Arm");
 	OnTrapDisarmed();

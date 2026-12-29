@@ -78,7 +78,7 @@ Blueprint events students can override: OnInteract, CanInteract, OnStateChanged,
 Linking lets one interactable drive others with no Blueprint.
 
 - **Default:** linked interactables copy the master's on/off state. Good for lights that turn on together. **A door treats "on" as open:** link a lever, button, sequence gate or dialogue choice to a door and the door opens when it turns on and closes when it turns off. This works on Locked and Barred doors too (the link is the mechanism), but never on Decorative ones. Use this when a lever or button should operate a door. A lever also follows its doors: if a linked door is closed by hand, auto-closes or is sealed by an encounter, the lever moves to match (Follow Linked Doors, on by default), so the next pull always does something.
-- **bPropagateInteractionToLinked ticked:** each linked interactable runs its own interaction instead. A linked door opens or closes, a linked trap arms or disarms, a locked linked door checks the player for its key. Use this when a locked door should still need its key. It's a toggle, so a lever and door can drift out of step; for a plain lever-and-door, leave it off.
+- **bPropagateInteractionToLinked ticked:** each linked interactable runs its own interaction instead. A linked door opens or closes, a linked trap arms or disarms, a locked linked door checks the player (or whoever set it off) for its key. Use this when a locked door should still need its key. It's a toggle, so a lever and door can drift out of step; for a plain lever-and-door, leave it off.
 - **Links don't chain.** If A links B and B links C, changing A updates B but not C. Link A to both B and C instead.
 
 ### Interactable types
@@ -89,7 +89,7 @@ Linking lets one interactable drive others with no Blueprint.
 | InteractableLever | Levers | OffAngle, OnAngle, bFollowLinkedDoors |
 | InteractableButton | Buttons | bIsMomentary (presses and pops back after ResetDelay) |
 | InteractableLight | Torches, lamps, braziers | bIsLit (sets bIsActive too), bCanToggle, bIsReusable. Lights linked to a light start out matching it. |
-| InteractableTrap | Traps that damage the player and enemies | Damage, TriggerDelay, bTriggerOnOverlap, TrapExtent, bCanReset, ResetDelay. It hurts everyone inside at the moment it fires, so with a TriggerDelay the player can step out in time. Interacting arms or disarms it. |
+| InteractableTrap | Traps that damage the player and enemies | Damage, TriggerDelay, bTriggerOnOverlap, TrapExtent, bCanReset, ResetDelay. It hurts everyone inside at the moment it fires, so with a TriggerDelay the player can step out in time. Interacting arms or disarms it, and disarming during the delay stops the hit. |
 | InteractablePickup | Keys and flags | KeyTag (matches a door's RequiredKeyTag), ItemName, bAutoPickupOnOverlap |
 | InteractableInventoryItem | Physical items with quantities | ItemTag, Quantity, bAutoPickupOnOverlap. Can be spawned back into the world. |
 | InteractableReadable | Notes, books, signs | Title, BodyText, illustration |
