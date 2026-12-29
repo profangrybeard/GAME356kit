@@ -69,4 +69,12 @@ public:
 
 protected:
 	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void Destroyed() override;
+
+private:
+	/** Where the debug lines are drawn. May be null. */
+	class ULineBatchComponent* GetDebugLines() const;
+
+	/** Remove this path's debug lines, leaving other paths' lines alone */
+	void ClearDebugLines();
 };

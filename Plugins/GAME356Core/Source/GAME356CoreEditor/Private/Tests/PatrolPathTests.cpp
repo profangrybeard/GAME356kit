@@ -5,6 +5,7 @@
 
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
+#include "Components/LineBatchComponent.h"
 #include "Components/SceneComponent.h"
 #include "AI/PatrolPath.h"
 #include "GAME356TestUtils.h"
@@ -77,6 +78,44 @@ bool FGAME356PatrolOrderTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Shared path: enemy A walks 0 to 2 and back"), VisitedA, FString(TEXT("1210")));
 	TestEqual(TEXT("Shared path: enemy B walks 2 to 0 and back"), VisitedB, FString(TEXT("1012")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356PatrolDebugLinesTest, "GAME356.Patrol.EachPathKeepsItsDebugLines",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356PatrolDebugLinesTest::RunTest(const FString& Parameters)
+{
+	using namespace GAME356PatrolTests;
+	GAME356Tests::FTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+	const ULineBatchComponent* Lines = World->GetLineBatcher(UWorld::ELineBatcherType::WorldPersistent);
+	if (!TestNotNull(TEXT("World has a line batcher"), Lines))
+	{
+		return false;
+	}
+
+	// What the editor does when a path is moved or edited
+	auto Redraw = [](APatrolPath* Path) { Path->ExecuteConstruction(Path->GetActorTransform(), nullptr, nullptr); };
+
+	APatrolPath* A = MakePath(World, 3, /*bLoop=*/true);
+	APatrolPath* B = MakePath(World, 3, /*bLoop=*/true);
+	A->bDrawDebug = true;
+	B->bDrawDebug = true;
+
+	Redraw(A);
+	const int32 OnePath = Lines->BatchedLines.Num();
+	TestTrue(TEXT("A path draws lines"), OnePath > 0);
+	Redraw(B);
+	TestEqual(TEXT("Drawing path B keeps path A's lines"), Lines->BatchedLines.Num(), 2 * OnePath);
+	Redraw(A);
+	TestEqual(TEXT("Moving path A replaces its own lines"), Lines->BatchedLines.Num(), 2 * OnePath);
+
+	A->bDrawDebug = false;
+	Redraw(A);
+	TestEqual(TEXT("Draw Debug off removes only path A's lines"), Lines->BatchedLines.Num(), OnePath);
+	B->Destroy();
+	TestEqual(TEXT("Deleting path B removes its lines"), Lines->BatchedLines.Num(), 0);
 	return true;
 }
 

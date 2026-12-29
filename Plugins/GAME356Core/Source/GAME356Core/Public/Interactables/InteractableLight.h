@@ -42,7 +42,7 @@ public:
 	bool bAutoToggleComponents = true;
 
 	/** Can this light be toggled by the player? For a light that works only once, turn off Is Reusable. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light|Config")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, BlueprintSetter = SetCanToggle, Category = "Light|Config")
 	bool bCanToggle = true;
 
 	/** Prompt shown when light is off */
@@ -77,6 +77,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Light")
 	void SetLightState(bool bLit);
 
+	/** Set whether the player can toggle this light. Shows or clears its prompt. */
+	UFUNCTION(BlueprintSetter)
+	void SetCanToggle(bool bNewCanToggle);
+
 	// ============================================
 	// BLUEPRINT EVENTS
 	// ============================================
@@ -96,6 +100,7 @@ public:
 protected:
 	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void BeginPlay() override;
+	virtual bool CanInteract_Implementation(AActor* InteractingActor) const override;
 	virtual void OnInteract_Implementation(AActor* Interactor) override;
 	virtual void OnStateChanged_Implementation(bool bNewActive) override;
 

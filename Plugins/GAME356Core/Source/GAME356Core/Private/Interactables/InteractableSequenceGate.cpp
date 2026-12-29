@@ -261,8 +261,8 @@ void AInteractableSequenceGate::ResetInputs()
 	{
 		if (NeedsInputReset(Required))
 		{
-			Required->SetActive(false);
 			Required->bHasBeenUsed = false; // One-use inputs have to work again, or the puzzle can't be solved
+			Required->SetActive(false);
 		}
 	}
 }

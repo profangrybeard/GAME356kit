@@ -133,6 +133,17 @@ void AInteractableLight::ApplyLitToComponents()
 	}
 }
 
+bool AInteractableLight::CanInteract_Implementation(AActor* InteractingActor) const
+{
+	return bCanToggle && Super::CanInteract_Implementation(InteractingActor);
+}
+
+void AInteractableLight::SetCanToggle(bool bNewCanToggle)
+{
+	bCanToggle = bNewCanToggle;
+	UpdateLightPrompt();
+}
+
 void AInteractableLight::OnInteract_Implementation(AActor* Interactor)
 {
 	if (!bCanToggle || (!bIsReusable && bHasBeenUsed))
@@ -154,6 +165,8 @@ void AInteractableLight::OnInteract_Implementation(AActor* Interactor)
 
 	bHasBeenUsed = true;
 	ToggleLight();
+
+	PlayInteractableSound(InteractSound);
 }
 
 void AInteractableLight::ToggleLight()
@@ -204,6 +217,8 @@ void AInteractableLight::SetLightState(bool bLit)
 
 void AInteractableLight::OnStateChanged_Implementation(bool bNewActive)
 {
+	Super::OnStateChanged_Implementation(bNewActive); // ActivateSound / DeactivateSound
+
 	// When our active state changes (e.g., from a linked master), sync our light state
 	if (bIsLit != bNewActive && !bIsSettingState)
 	{
@@ -229,5 +244,12 @@ void AInteractableLight::OnStateChanged_Implementation(bool bNewActive)
 
 void AInteractableLight::UpdateLightPrompt()
 {
+	// The prompt shows whenever the player looks at the light, so clear it if they can't use it
+	if (!bCanToggle || (!bIsReusable && bHasBeenUsed))
+	{
+		InteractionPrompt = FText::GetEmpty();
+		return;
+	}
+
 	InteractionPrompt = bIsLit ? ExtinguishPrompt : LightOnPrompt;
 }

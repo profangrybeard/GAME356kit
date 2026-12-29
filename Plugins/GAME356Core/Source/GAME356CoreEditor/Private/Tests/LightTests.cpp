@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 #include "Algo/Reverse.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundWave.h"
 #include "Components/PointLightComponent.h"
 #include "Particles/ParticleSystemComponent.h"
 #include "Interactables/InteractableLight.h"
@@ -178,6 +180,76 @@ bool FGAME356LightSettingsTest::RunTest(const FString& Parameters)
 	const FProperty* IsActive = AInteractableBase::StaticClass()->FindPropertyByName(TEXT("bIsActive"));
 	TestFalse(TEXT("Is Active is greyed out on lights"), OneUse->CanEditChange(IsActive));
 	TestTrue(TEXT("Is Active is editable on doors"), World->SpawnActor<AInteractableDoor>()->CanEditChange(IsActive));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356LightSoundPromptTest, "GAME356.Light.PlaysSoundsAndClearsPrompt",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356LightSoundPromptTest::RunTest(const FString& Parameters)
+{
+	GAME356Tests::FTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+
+	auto MakeLight = [World](bool bCanToggle, bool bReusable)
+	{
+		AInteractableLight* Light = World->SpawnActorDeferred<AInteractableLight>(AInteractableLight::StaticClass(), FTransform::Identity);
+		Light->bIsLit = false;
+		Light->bCanToggle = bCanToggle;
+		Light->bIsReusable = bReusable;
+		Light->ToggleCooldown = 0.0f;
+		Light->FinishSpawning(FTransform::Identity);
+		return Light;
+	};
+
+	// Sounds
+	USoundWave* On = NewObject<USoundWave>();
+	USoundWave* Off = NewObject<USoundWave>();
+	USoundWave* Use = NewObject<USoundWave>();
+	AInteractableLight* Light = MakeLight(true, true);
+	Light->ActivateSound = On;
+	Light->DeactivateSound = Off;
+	TestTrue(TEXT("Silent at the start"), Light->AudioComponent->Sound == nullptr);
+	Light->TurnOn();
+	TestTrue(TEXT("Turning on plays Activate Sound"), Light->AudioComponent->Sound == On);
+	Light->TurnOff();
+	TestTrue(TEXT("Turning off plays Deactivate Sound"), Light->AudioComponent->Sound == Off);
+
+	AInteractableLight* Master = MakeLight(true, true);
+	Master->LinkedInteractables = { Light };
+	Master->TurnOn();
+	TestTrue(TEXT("Lit by a link: plays Activate Sound"), Light->bIsLit && Light->AudioComponent->Sound == On);
+
+	Light->InteractSound = Use;
+	Light->OnInteract(nullptr);
+	TestTrue(TEXT("Using it plays Interact Sound"), !Light->bIsLit && Light->AudioComponent->Sound == Use);
+
+	// Prompts
+	TestFalse(TEXT("Usable light has a prompt"), Light->InteractionPrompt.IsEmpty());
+	AInteractableLight* Fixed = MakeLight(false, true);
+	TestFalse(TEXT("Can Toggle off: not usable"), Fixed->CanInteract(nullptr));
+	TestTrue(TEXT("Can Toggle off: no prompt"), Fixed->InteractionPrompt.IsEmpty());
+	Fixed->TurnOn();
+	TestTrue(TEXT("Can Toggle off: Blueprint and links still work, still no prompt"), Fixed->bIsLit && Fixed->InteractionPrompt.IsEmpty());
+	Fixed->SetCanToggle(true);
+	TestTrue(TEXT("Can Toggle turned on in play: usable, with a prompt"), Fixed->CanInteract(nullptr) && !Fixed->InteractionPrompt.IsEmpty());
+
+	// One-use light: prompt goes after its use, and comes back if a gate resets it
+	AInteractableLight* First = MakeLight(true, false);
+	AInteractableLight* Second = MakeLight(true, false);
+	AInteractableLight* Third = MakeLight(true, false);
+	AInteractableSequenceGate* Gate = World->SpawnActorDeferred<AInteractableSequenceGate>(
+		AInteractableSequenceGate::StaticClass(), FTransform::Identity);
+	Gate->SequenceMode = ESequenceMode::OrderedSequence;
+	Gate->RequiredInteractables = { First, Second, Third };
+	Gate->FinishSpawning(FTransform::Identity);
+	GAME356Tests::TickTimers(World, 0.1f);
+	First->OnInteract(nullptr);
+	TestTrue(TEXT("Used up: no prompt"), First->InteractionPrompt.IsEmpty());
+	Third->OnInteract(nullptr); // wrong order
+	for (int32 i = 0; i < 10; ++i) { GAME356Tests::TickTimers(World, 0.1f); }
+	TestTrue(TEXT("Reset by a gate: usable, with a prompt again"),
+		!First->bIsLit && First->CanInteract(nullptr) && !First->InteractionPrompt.IsEmpty());
 	return true;
 }
 

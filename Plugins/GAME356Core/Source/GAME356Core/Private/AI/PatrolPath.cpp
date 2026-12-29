@@ -2,7 +2,8 @@
 
 #include "AI/PatrolPath.h"
 #include "Components/SceneComponent.h"
-#include "DrawDebugHelpers.h"
+#include "Components/LineBatchComponent.h"
+#include "Engine/World.h"
 
 APatrolPath::APatrolPath()
 {
@@ -64,13 +65,18 @@ void APatrolPath::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
 
-	if (!bDrawDebug)
+	// Only this path's lines: other paths keep theirs
+	ClearDebugLines();
+
+	ULineBatchComponent* Lines = GetDebugLines();
+	if (!bDrawDebug || !Lines)
 	{
 		return;
 	}
 
 	// Draw debug lines between patrol points in the editor
-	FlushPersistentDebugLines(GetWorld());
+	const uint32 BatchID = GetUniqueID();
+	const float Forever = -1.0f;
 
 	for (int32 i = 0; i < PatrolPoints.Num(); ++i)
 	{
@@ -82,7 +88,7 @@ void APatrolPath::OnConstruction(const FTransform& Transform)
 		const FVector Current = PatrolPoints[i]->GetComponentLocation();
 
 		// Draw point sphere
-		DrawDebugSphere(GetWorld(), Current, 20.0f, 8, FColor::Green, true);
+		Lines->DrawSphere(Current, 20.0f, 8, FColor::Green, Forever, SDPG_World, 0.0f, BatchID);
 
 		// Draw line to next point
 		int32 NextIdx = (i + 1) % PatrolPoints.Num();
@@ -91,8 +97,28 @@ void APatrolPath::OnConstruction(const FTransform& Transform)
 			if (PatrolPoints.IsValidIndex(NextIdx) && PatrolPoints[NextIdx])
 			{
 				const FVector Next = PatrolPoints[NextIdx]->GetComponentLocation();
-				DrawDebugLine(GetWorld(), Current, Next, FColor::Green, true, -1.0f, 0, 2.0f);
+				Lines->DrawLine(Current, Next, FColor::Green, SDPG_World, 2.0f, Forever, BatchID);
 			}
 		}
+	}
+}
+
+void APatrolPath::Destroyed()
+{
+	ClearDebugLines();
+	Super::Destroyed();
+}
+
+ULineBatchComponent* APatrolPath::GetDebugLines() const
+{
+	const UWorld* World = GetWorld();
+	return World ? World->GetLineBatcher(UWorld::ELineBatcherType::WorldPersistent) : nullptr;
+}
+
+void APatrolPath::ClearDebugLines()
+{
+	if (ULineBatchComponent* Lines = GetDebugLines())
+	{
+		Lines->ClearBatch(GetUniqueID());
 	}
 }
