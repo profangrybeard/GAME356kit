@@ -65,6 +65,17 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sequence", meta = (EditCondition = "SequenceMode == ESequenceMode::OrderedSequence"))
 	bool bResetOnWrongOrder = true;
 
+	/**
+	 * For OrderedSequence: when the sequence resets, also turn its inputs back off (levers drop back down),
+	 * so the player can start again from step 1. Momentary buttons already pop back up by themselves.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sequence", meta = (EditCondition = "SequenceMode == ESequenceMode::OrderedSequence"))
+	bool bResetInputs = true;
+
+	/** For OrderedSequence: seconds before the inputs turn back off after a reset. Inputs used during this time don't count. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sequence", meta = (EditCondition = "SequenceMode == ESequenceMode::OrderedSequence && bResetInputs", ClampMin = "0"))
+	float InputResetDelay = 0.75f;
+
 	// ============================================
 	// RUNTIME STATE
 	// ============================================
@@ -89,7 +100,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Sequence")
 	bool CheckGateCondition();
 
-	/** Reset all progress */
+	/** Reset all progress. In OrderedSequence mode this also turns the inputs back off (see bResetInputs). */
 	UFUNCTION(BlueprintCallable, Category = "Sequence")
 	void ResetSequence();
 
@@ -134,6 +145,22 @@ private:
 	/** Evaluate the current state of all requirements */
 	void EvaluateGateCondition();
 
-	/** Find which required interactable just changed */
-	AInteractableBase* FindChangedInteractable(bool bNewActive) const;
+	/** Refresh ActiveInputs and list the inputs that turned on since the last check */
+	void UpdateActiveInputs(TArray<AInteractableBase*>& OutNewlyActivated);
+
+	/** Remember which inputs start on, so they don't count as steps */
+	void RecordStartingInputs();
+
+	/** OrderedSequence: an input just turned on. Advance, or handle the wrong order. */
+	void HandleOrderedActivation(AInteractableBase* Activated);
+
+	/** OrderedSequence: turn the inputs back off after InputResetDelay, if any need it */
+	void ScheduleInputReset();
+	void ResetInputs();
+	bool NeedsInputReset(const AInteractableBase* Input) const;
+
+	/** Inputs that were on at the last check */
+	TSet<TWeakObjectPtr<AInteractableBase>> ActiveInputs;
+
+	FTimerHandle InputResetTimerHandle;
 };
