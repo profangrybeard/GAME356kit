@@ -95,7 +95,7 @@ Linking lets one interactable drive others with no Blueprint.
 | InteractableReadable | Notes, books, signs | Title, BodyText, illustration |
 | InteractableDialogue | A talking object or NPC stand-in | See Dialogue below |
 | InteractableTriggerVolume | Walk-in triggers | ActivationMode (Enter / Exit, Enter Once, Toggle On Enter, While Inside Only), ActivationDelay, RequiredActorTag. With a delay, While Inside Only needs the player to stay in for the whole delay; Enter / Exit commits once they enter: if they already left when the delay ends, it still turns on, stays on for MinimumOnTime (1 second by default) so linked doors and lights visibly react, then turns off. |
-| InteractableSequenceGate | Puzzles: several things must be active, or in order | SequenceMode (All Active, Minimum Count, Ordered Sequence), RequiredInteractables, bResetOnWrongOrder. In Ordered Sequence, a reset also drops the levers back down after a moment (bResetInputs, InputResetDelay). |
+| InteractableSequenceGate | Puzzles: several things must be active, or in order | SequenceMode (All Active, Minimum Count, Ordered Sequence), RequiredInteractables, bResetOnWrongOrder. In Ordered Sequence, a reset also drops the levers back down after a moment (bResetInputs, InputResetDelay). Inputs that start on count right away, except in Ordered Sequence. |
 
 ### Keys and flags (KeyInventoryComponent)
 

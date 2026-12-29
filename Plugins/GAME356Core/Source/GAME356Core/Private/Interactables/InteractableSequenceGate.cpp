@@ -2,6 +2,7 @@
 
 #include "Interactables/InteractableSequenceGate.h"
 #include "Interactables/InteractableButton.h"
+#include "Interactables/InteractableTriggerVolume.h"
 #include "TimerManager.h"
 
 AInteractableSequenceGate::AInteractableSequenceGate()
@@ -16,9 +17,11 @@ void AInteractableSequenceGate::BeginPlay()
 	Super::BeginPlay();
 	BindToRequiredInteractables();
 
-	// Again next tick: some inputs (lights) only settle their starting state in their own BeginPlay
 	RecordStartingInputs();
-	GetWorldTimerManager().SetTimerForNextTick(this, &AInteractableSequenceGate::RecordStartingInputs);
+
+	// Wait a tick for everything else to begin play: lights only settle their starting state there,
+	// and linked doors have to be ready to open
+	GetWorldTimerManager().SetTimerForNextTick(this, &AInteractableSequenceGate::CheckStartingState);
 }
 
 bool AInteractableSequenceGate::CanInteract_Implementation(AActor* InteractingActor) const
@@ -100,11 +103,12 @@ void AInteractableSequenceGate::EvaluateGateCondition()
 		// Handle deactivation in ordered mode
 		if (bWasSatisfied && bResetOnDeactivation)
 		{
-			// Check if any required interactable deactivated
+			// Check if any required interactable was turned off. Buttons popping back up and volumes
+			// being left don't count: nobody could keep the gate solved.
 			bool bAllStillActive = true;
 			for (AInteractableBase* Required : RequiredInteractables)
 			{
-				if (Required && !Required->bIsActive)
+				if (Required && !Required->bIsActive && !TurnsItselfOff(Required))
 				{
 					bAllStillActive = false;
 					break;
@@ -171,6 +175,18 @@ void AInteractableSequenceGate::RecordStartingInputs()
 	// Inputs that start on (a lit torch) aren't steps the player took
 	TArray<AInteractableBase*> Ignored;
 	UpdateActiveInputs(Ignored);
+}
+
+void AInteractableSequenceGate::CheckStartingState()
+{
+	if (SequenceMode == ESequenceMode::OrderedSequence)
+	{
+		RecordStartingInputs();
+	}
+	else
+	{
+		EvaluateGateCondition();
+	}
 }
 
 void AInteractableSequenceGate::HandleOrderedActivation(AInteractableBase* Activated)
@@ -247,14 +263,21 @@ void AInteractableSequenceGate::ResetInputs()
 
 bool AInteractableSequenceGate::NeedsInputReset(const AInteractableBase* Input) const
 {
-	if (!IsValid(Input) || !Input->bIsActive)
-	{
-		return false;
-	}
+	return IsValid(Input) && Input->bIsActive && !TurnsItselfOff(Input);
+}
 
-	// Momentary buttons pop back up by themselves
-	const AInteractableButton* Button = Cast<AInteractableButton>(Input);
-	return !Button || !Button->bIsMomentary;
+bool AInteractableSequenceGate::TurnsItselfOff(const AInteractableBase* Input)
+{
+	if (const AInteractableButton* Button = Cast<AInteractableButton>(Input))
+	{
+		return Button->bIsMomentary;
+	}
+	if (const AInteractableTriggerVolume* Volume = Cast<AInteractableTriggerVolume>(Input))
+	{
+		return Volume->ActivationMode == ETriggerActivation::OnEnterExit
+			|| Volume->ActivationMode == ETriggerActivation::WhileInside;
+	}
+	return false;
 }
 
 bool AInteractableSequenceGate::CheckGateCondition()

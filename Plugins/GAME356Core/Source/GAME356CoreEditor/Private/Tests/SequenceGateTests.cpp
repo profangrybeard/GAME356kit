@@ -1,13 +1,18 @@
 // Copyright (c) 2026 Tim Lindsey. SPDX-License-Identifier: MIT
 //
-// Ordered sequence gates (audit item B4): a wrong step drops the levers back down so the puzzle can
+// Sequence gates. Ordered (audit item B4): a wrong step drops the levers back down so the puzzle can
 // be started again, and only an input that was just turned on counts as a step.
+// Solved gates stay solved when momentary buttons pop up (B5), and inputs that start on count at
+// the start of play (B6).
 
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 #include "Interactables/InteractableButton.h"
+#include "Interactables/InteractableDoor.h"
 #include "Interactables/InteractableLever.h"
+#include "Interactables/InteractableLight.h"
 #include "Interactables/InteractableSequenceGate.h"
+#include "Interactables/InteractableTriggerVolume.h"
 #include "GAME356TestUtils.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -114,6 +119,90 @@ bool FGAME356OrderedGateButtonsTest::RunTest(const FString& Parameters)
 	Buttons[1]->OnInteract(nullptr);
 	Buttons[2]->OnInteract(nullptr);
 	TestTrue(TEXT("A, B, C solves the gate"), Gate->bIsGateSatisfied);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356OrderedGateStaysSolvedTest, "GAME356.Sequence.OrderedStaysSolvedAfterRelease",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356OrderedGateStaysSolvedTest::RunTest(const FString& Parameters)
+{
+	using namespace GAME356SequenceTests;
+	GAME356Tests::FTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+
+	// Momentary button, then a walk-in volume, then a lever
+	AInteractableButton* Button = World->SpawnActor<AInteractableButton>();
+	Button->bIsMomentary = true;
+	AInteractableButton* LastButton = World->SpawnActor<AInteractableButton>();
+	LastButton->bIsMomentary = true;
+	AInteractableTriggerVolume* Volume = World->SpawnActor<AInteractableTriggerVolume>();
+	AInteractableLever* Lever = World->SpawnActor<AInteractableLever>();
+	AInteractableSequenceGate* Gate = MakeOrderedGate(World, { Button, Volume, Lever, LastButton });
+	Wait(World, 0.2f);
+
+	Button->OnInteract(nullptr);
+	Volume->SetActive(true);  // player walks in...
+	Volume->SetActive(false); // ...and out
+	Lever->OnInteract(nullptr);
+	LastButton->OnInteract(nullptr);
+	TestTrue(TEXT("Solved"), Gate->bIsActive);
+	Wait(World, 3.0f);
+	TestFalse(TEXT("The last button popped back up"), LastButton->bIsActive);
+	TestTrue(TEXT("Still solved after the button pops up"), Gate->bIsActive && Gate->bIsGateSatisfied);
+
+	Lever->OnInteract(nullptr);
+	TestFalse(TEXT("Lowering the lever still un-solves it"), Gate->bIsActive);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356GateStartingStateTest, "GAME356.Sequence.ChecksInputsThatStartOn",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356GateStartingStateTest::RunTest(const FString& Parameters)
+{
+	using namespace GAME356SequenceTests;
+	GAME356Tests::FTestWorld TestWorld;
+	UWorld* World = TestWorld.World;
+
+	auto MakeGate = [World](ESequenceMode Mode, const TArray<AInteractableBase*>& Inputs)
+	{
+		AInteractableSequenceGate* Gate = World->SpawnActorDeferred<AInteractableSequenceGate>(
+			AInteractableSequenceGate::StaticClass(), FTransform::Identity);
+		Gate->SequenceMode = Mode;
+		Gate->RequiredInteractables = Inputs;
+		return Gate;
+	};
+
+	AInteractableLight* LitA = World->SpawnActorDeferred<AInteractableLight>(AInteractableLight::StaticClass(), FTransform::Identity);
+	AInteractableLight* LitB = World->SpawnActorDeferred<AInteractableLight>(AInteractableLight::StaticClass(), FTransform::Identity);
+	AInteractableLight* Unlit = World->SpawnActorDeferred<AInteractableLight>(AInteractableLight::StaticClass(), FTransform::Identity);
+	LitA->bIsLit = true;
+	LitB->bIsLit = true;
+	Unlit->bIsLit = false;
+
+	AInteractableSequenceGate* AllLit = MakeGate(ESequenceMode::AllActive, { LitA, LitB });
+	AInteractableSequenceGate* OneUnlit = MakeGate(ESequenceMode::AllActive, { LitA, Unlit });
+	AInteractableSequenceGate* AnyOne = MakeGate(ESequenceMode::MinimumCount, { LitA, Unlit });
+	AInteractableSequenceGate* Ordered = MakeGate(ESequenceMode::OrderedSequence, { LitA, LitB });
+	AInteractableDoor* Door = World->SpawnActor<AInteractableDoor>();
+	AllLit->LinkedInteractables = { Door };
+
+	// Gates begin play before their lights do: the worst case for reading the starting state
+	for (AActor* Actor : TArray<AActor*>{ AllLit, OneUnlit, AnyOne, Ordered, LitA, LitB, Unlit })
+	{
+		Actor->FinishSpawning(FTransform::Identity);
+	}
+	Wait(World, 0.2f);
+
+	TestTrue(TEXT("All Active: solved at start when every light starts lit"), AllLit->bIsActive);
+	TestFalse(TEXT("All Active: its linked door opens"), Door->IsFullyClosed());
+	TestFalse(TEXT("All Active: not solved with one light unlit"), OneUnlit->bIsActive);
+	TestTrue(TEXT("Minimum Count: solved at start with enough lit"), AnyOne->bIsActive);
+	TestFalse(TEXT("Ordered: starting lit isn't a step"), Ordered->bIsActive || Ordered->CurrentSequenceIndex != 0);
+
+	LitB->TurnOff();
+	TestFalse(TEXT("All Active: putting a light out un-solves it"), AllLit->bIsActive);
 	return true;
 }
 

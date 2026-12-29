@@ -57,7 +57,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sequence", meta = (EditCondition = "SequenceMode == ESequenceMode::MinimumCount", ClampMin = "1"))
 	int32 MinimumRequired = 1;
 
-	/** Should the gate reset if a required interactable deactivates? */
+	/**
+	 * Should the gate reset if a required interactable deactivates?
+	 * In OrderedSequence, momentary buttons popping up and trigger volumes being left don't count.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sequence")
 	bool bResetOnDeactivation = true;
 
@@ -67,7 +70,7 @@ public:
 
 	/**
 	 * For OrderedSequence: when the sequence resets, also turn its inputs back off (levers drop back down),
-	 * so the player can start again from step 1. Momentary buttons already pop back up by themselves.
+	 * so the player can start again from step 1. Momentary buttons and trigger volumes turn off by themselves.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sequence", meta = (EditCondition = "SequenceMode == ESequenceMode::OrderedSequence"))
 	bool bResetInputs = true;
@@ -151,6 +154,9 @@ private:
 	/** Remember which inputs start on, so they don't count as steps */
 	void RecordStartingInputs();
 
+	/** One tick after BeginPlay: solve the gate if its inputs already start on (not in OrderedSequence) */
+	void CheckStartingState();
+
 	/** OrderedSequence: an input just turned on. Advance, or handle the wrong order. */
 	void HandleOrderedActivation(AInteractableBase* Activated);
 
@@ -158,6 +164,9 @@ private:
 	void ScheduleInputReset();
 	void ResetInputs();
 	bool NeedsInputReset(const AInteractableBase* Input) const;
+
+	/** Momentary buttons pop back up and Enter / Exit or While Inside volumes turn off when left, all by themselves */
+	static bool TurnsItselfOff(const AInteractableBase* Input);
 
 	/** Inputs that were on at the last check */
 	TSet<TWeakObjectPtr<AInteractableBase>> ActiveInputs;
