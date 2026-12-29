@@ -80,6 +80,7 @@ void AInteractablePickup::CollectPickup(AActor* Collector)
 	}
 
 	bHasBeenCollected = true;
+	bHasBeenUsed = true; // No more "Pick Up" prompt
 
 	// Grant the key
 	if (!KeyTag.IsNone())
@@ -96,12 +97,13 @@ void AInteractablePickup::CollectPickup(AActor* Collector)
 	SetActive(true);
 	OnPickedUp(Collector);
 
-	// Destroy if configured
+	// Gone from the world either way. Without bDestroyOnPickup the actor itself stays, hidden,
+	// for anything that still refers to it.
+	SetActorHiddenInGame(true);
+	SetActorEnableCollision(false);
+
 	if (bDestroyOnPickup)
 	{
-		// Delay slightly so sound plays
-		SetActorHiddenInGame(true);
-		SetActorEnableCollision(false);
 		SetLifeSpan(2.0f); // Destroy after 2 seconds (let sound finish)
 	}
 }

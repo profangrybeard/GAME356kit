@@ -36,7 +36,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pickup")
 	FText ItemName = FText::FromString("Key");
 
-	/** Should the pickup be destroyed after collection? */
+	/** Should the pickup be destroyed after collection? If false, it hides and disables, so other actors can still refer to it. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pickup")
 	bool bDestroyOnPickup = true;
 
