@@ -2,6 +2,7 @@
 
 #include "UI/InteractionWidget.h"
 #include "Interactables/InteractableBase.h"
+#include "UI/TextPanelSubsystem.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
@@ -101,6 +102,10 @@ void UInteractionWidget::UpdatePrompt()
 	{
 		NewPrompt = CustomPrompt;
 	}
+	else if (const UTextPanelSubsystem* TextPanels = UTextPanelSubsystem::Get(this); TextPanels && TextPanels->GetPanel())
+	{
+		NewPrompt = FText::GetEmpty(); // the panel shows its own hint
+	}
 	else if (CurrentTarget)
 	{
 		NewPrompt = CurrentTarget->InteractionPrompt;
@@ -170,6 +175,13 @@ void UInteractionWidget::ClearBlockedState()
 
 bool UInteractionWidget::TryInteract()
 {
+	// With a note open, Interact closes it wherever the player is looking
+	if (UTextPanelSubsystem* TextPanels = UTextPanelSubsystem::Get(this); TextPanels && TextPanels->IsTextPanelOpen())
+	{
+		TextPanels->CloseTextPanel();
+		return true;
+	}
+
 	if (!CurrentTarget)
 	{
 		return false;

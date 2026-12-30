@@ -10,9 +10,9 @@
  * An interactable readable object (note, book, sign, plaque, etc.)
  * for environmental storytelling.
  *
- * Students: Place in world, type Title and BodyText in Details panel.
- * Implement OnReadableOpened in a Blueprint child to display text in UI.
- * A ready-made widget Blueprint is provided in _Kit/Blueprints/UI/.
+ * Students: place BP_Note, then type Title and Body Text in the Details panel.
+ * The text shows on screen by itself. Interact closes it, and so does walking away.
+ * Keep it to about a page: very long text shrinks to fit the screen.
  *
  * Environmental storytelling is the highest-weighted rubric item —
  * this class makes it easy to place narrative objects throughout the level.
@@ -39,7 +39,7 @@ public:
 
 	/** Optional image/illustration to show alongside text */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Readable|Content")
-	UTexture2D* Illustration;
+	UTexture2D* Illustration = nullptr;
 
 	// ============================================
 	// BEHAVIOR
@@ -49,11 +49,19 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Readable|State")
 	bool bIsBeingRead = false;
 
-	/** Should player movement be disabled while reading? */
+	/** Show the text on screen. Untick only if you are making your own UI. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Readable|Config")
+	bool bShowBuiltInPanel = true;
+
+	/** The text closes when the player gets this much farther away than where they opened it (0 = never) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Readable|Config", meta = (ClampMin = "0"))
+	float WalkAwayDistance = 150.0f;
+
+	/** Should player movement be disabled while reading? If so, taking damage closes the text. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Readable|Config")
 	bool bDisableMovementWhileReading = false;
 
-	/** Interaction prompt when not yet reading */
+	/** Interaction prompt when not yet reading (setting Interaction Prompt does the same) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Readable|UI")
 	FText ReadPrompt = FText::FromString("Read");
 
@@ -78,8 +86,8 @@ public:
 	// ============================================
 
 	/**
-	 * Called when the readable is opened. Implement in Blueprint to show UI with the text.
-	 * A ready-made widget is provided in _Kit/Blueprints/UI/.
+	 * Called when the readable is opened. The built-in panel already shows the text; use this for
+	 * extras, or for your own UI.
 	 */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Readable|Events")
 	void OnReadableOpened(const FText& InTitle, const FText& InBodyText, UTexture2D* InIllustration);
@@ -89,9 +97,7 @@ public:
 	void OnReadableClosed();
 
 protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void OnInteract_Implementation(AActor* InteractingActor) override;
-
-private:
-	UPROPERTY()
-	TWeakObjectPtr<AActor> CurrentReader;
 };

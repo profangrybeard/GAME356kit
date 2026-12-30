@@ -14,8 +14,9 @@
  * Inherits linking, audio, prompts, and interaction flow.
  * Player interacts → dialogue opens → player picks a choice → consequences fire.
  *
- * Students: Drag into level → type SpeakerName and BodyText in Details →
- * add Choices → optionally link doors/levers for consequences → done.
+ * Students: place BP_TalkingNPC, which is this with a body the player can aim at.
+ * Click Dialogue Component in its Details panel, type the Speaker Name and Body Text,
+ * add Choices, and optionally link a door or light to a choice. The text shows by itself.
  *
  * For more control, add a UDialogueComponent to any actor instead.
  */

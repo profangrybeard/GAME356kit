@@ -1,8 +1,9 @@
 """Build the ready-made interactable Blueprints in /Game/_Kit/Blueprints/Interactables.
 
-BP_Lever, BP_Button, BP_Torch, BP_SpikeTrap, BP_Key and BP_Gem, made only from engine basic shapes,
-tinted instances of Epic's flat prototype material, and one small glow material built here. No Event Graph: the plugin moves components tagged
-"Moving" and shows components tagged "LitOnly" while a light is on.
+BP_Lever, BP_Button, BP_Torch, BP_SpikeTrap, BP_Key, BP_Gem, BP_Note and BP_TalkingNPC, made only from
+engine basic shapes, tinted instances of Epic's flat prototype material, one small glow material built
+here, and Epic's mannequin (the NPC). No Event Graph: the plugin moves components tagged "Moving", shows
+components tagged "LitOnly" while a light is on, and puts the note's and NPC's text on screen.
 
 Safe to re-run: each Blueprint's components are cleared and rebuilt in place, so levels that use
 them keep working. Run headless (see README.md).
@@ -12,6 +13,7 @@ import unreal
 DIR = "/Game/_Kit/Blueprints/Interactables"
 MATS = DIR + "/Materials"
 FLAT = "/Game/_Kit/LevelPrototyping/Materials/M_FlatCol"
+MANNEQUIN = "/Game/_Kit/Characters/Mannequins"
 GLOW = MATS + "/M_Glow"
 
 SUB = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
@@ -61,6 +63,7 @@ METAL = material("MI_Metal", FLAT, (0.32, 0.34, 0.37), 0.6, 0.4)
 RED = material("MI_Red", FLAT, (0.55, 0.03, 0.02), 0.0, 0.4)
 GOLD = material("MI_Gold", FLAT, (0.80, 0.45, 0.06), 0.5, 0.35)
 GEM = material("MI_Gem", FLAT, (0.01, 0.45, 0.35), 0.0, 0.1)
+PAPER = material("MI_Paper", FLAT, (0.72, 0.60, 0.40))
 FLAME = material("MI_Flame", GLOW, (2.5, 0.6, 0.05))
 
 # Collision a part can have
@@ -112,7 +115,7 @@ class Builder:
             SUB.delete_subobjects(context, own, self.bp)
         assert self.root, "no Root on " + self.path
 
-    def add(self, cls, name, parent=None, loc=(0, 0, 0), pitch=0.0, roll=0.0, tag=None):
+    def add(self, cls, name, parent=None, loc=(0, 0, 0), pitch=0.0, roll=0.0, yaw=0.0, tag=None):
         params = unreal.AddNewSubobjectParams(parent_handle=parent or self.root, new_class=cls, blueprint_context=self.bp)
         h, fail = SUB.add_new_subobject(params)
         if not fail.is_empty():
@@ -120,7 +123,7 @@ class Builder:
         SUB.rename_subobject(h, unreal.Text(name))
         c = LIB.get_object_for_blueprint(LIB.get_data(h), self.bp)
         c.set_editor_property("relative_location", unreal.Vector(*loc))
-        c.set_editor_property("relative_rotation", unreal.Rotator(roll=roll, pitch=pitch, yaw=0.0))
+        c.set_editor_property("relative_rotation", unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw))
         if tag:
             c.set_editor_property("component_tags", [tag])
         return h, c
@@ -201,5 +204,42 @@ b.mesh("Top", "Cone", (24, 24, 12), (0, 0, 50), GEM, NONE)
 b.mesh("Bottom", "Cone", (24, 24, 24), (0, 0, 32), GEM, NONE, roll=180.0)
 b.aim_box((14, 14, 22), (0, 0, 38))
 b.finish(item_tag="Gem", item_display_name=unreal.Text("Gem"))
+
+# Note: a page on a sloped stand, readable from the front (+X).
+b = Builder("BP_Note", unreal.InteractableReadable)
+b.mesh("Foot", "Cube", (34, 34, 6), (0, 0, 3), WOOD, SOLID)
+b.mesh("Post", "Cube", (9, 9, 88), (0, 0, 48), WOOD, SOLID)
+board, _ = b.add(unreal.SceneComponent, "Desk", None, (0, 0, 98), pitch=-35.0)
+b.mesh("Board", "Cube", (44, 56, 4), (0, 0, 0), WOOD, SOLID, parent=board)
+b.mesh("Page", "Cube", (34, 44, 1), (0, 0, 2.5), PAPER, SOLID, parent=board)
+b.finish(title=unreal.Text("A Note"),
+         body_text=unreal.Text("Type your own title and text in the Details panel."))
+
+# Talking NPC: Epic's mannequin, standing idle and facing +X.
+b = Builder("BP_TalkingNPC", unreal.InteractableDialogue)
+_, body = b.add(unreal.SkeletalMeshComponent, "Body", yaw=-90.0)
+body.set_skinned_asset_and_update(unreal.load_asset(MANNEQUIN + "/Meshes/SKM_Quinn_Simple"))
+body.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+idle = unreal.SingleAnimationPlayData()
+idle.set_editor_property("anim_to_play", unreal.load_asset(MANNEQUIN + "/Anims/Unarmed/MM_Idle"))
+body.set_editor_property("animation_data", idle)
+set_collision(body, NONE)
+_, capsule = b.add(unreal.CapsuleComponent, "Blocker", None, (0, 0, 90))
+capsule.set_editor_property("capsule_radius", 34.0)
+capsule.set_editor_property("capsule_half_height", 90.0)
+set_collision(capsule, SOLID)
+capsule.set_collision_response_to_channel(CH.ECC_CAMERA, RESP.ECR_IGNORE)
+b.finish()
+talk = unreal.get_default_object(b.bp.generated_class()).get_editor_property("dialogue_comp")
+talk.set_editor_property("speaker_name", unreal.Text("Villager"))
+talk.set_editor_property("body_text", unreal.Text("Hello, traveler. Click Dialogue Component in my Details panel to change what I say."))
+choices = []
+for text, flag in (("Nice to meet you.", "MetVillager"), ("Goodbye.", "None")):
+    c = unreal.DialogueChoice()
+    c.set_editor_property("choice_text", unreal.Text(text))
+    c.set_editor_property("flag_to_set", flag)
+    choices.append(c)
+talk.set_editor_property("choices", choices)
+EAL.save_loaded_asset(b.bp, only_if_is_dirty=False)
 
 unreal.log("G356 INTERACTABLES DONE")

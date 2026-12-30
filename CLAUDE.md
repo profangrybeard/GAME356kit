@@ -85,6 +85,8 @@ In `_Kit/Blueprints/Interactables/`, and in the Place Actors panel. They work as
 | BP_SpikeTrap | A 110 by 110 floor plate. Disarm it at the post beside it. The spikes sit up to 32 units below the plate, so they show under a thinner floor. |
 | BP_Key | A key with KeyTag `Key`. Set a locked door's RequiredKeyTag to match. |
 | BP_Gem | An inventory item with ItemTag `Gem`. |
+| BP_Note | A page on a stand. Type Title and BodyText; they show on screen when the player reads it. |
+| BP_TalkingNPC | A standing character with a dialogue. Its text and choices are on its Dialogue Component. |
 
 Doors: `doorMetal`, `doorWooden_left` and `doorWooden_right` in `_Kit/Blueprints/Doors/`. A plain plugin class (InteractableLever and so on) has no mesh, so the player can't see or use it until a Blueprint child adds one.
 
@@ -112,7 +114,7 @@ Linking lets one interactable drive others with no Blueprint.
 | InteractableTrap | Traps that damage the player and enemies | Damage, TriggerDelay, bTriggerOnOverlap, TrapExtent, bCanReset, ResetDelay. It hurts everyone inside at the moment it fires, so with a TriggerDelay the player can step out in time. Interacting arms or disarms it, and disarming during the delay stops the hit. |
 | InteractablePickup | Keys and flags | KeyTag (matches a door's RequiredKeyTag), ItemName, bAutoPickupOnOverlap |
 | InteractableInventoryItem | Physical items with quantities | ItemTag, Quantity, bAutoPickupOnOverlap. Can be spawned back into the world. |
-| InteractableReadable | Notes, books, signs | Title, BodyText, illustration |
+| InteractableReadable | Notes, books, signs | Title, BodyText, Illustration, bDisableMovementWhileReading, WalkAwayDistance, bShowBuiltInPanel. The text shows on screen by itself. The player can keep walking; Interact closes it from anywhere, and so does walking away. |
 | InteractableDialogue | A talking object or NPC stand-in | See Dialogue below |
 | InteractableTriggerVolume | Walk-in triggers | ActivationMode (Enter / Exit, Enter Once, Toggle On Enter, While Inside Only), ActivationDelay, RequiredActorTag. With a delay, While Inside Only needs the player to stay in for the whole delay; Enter / Exit commits once they enter: if they already left when the delay ends, it still turns on, stays on for MinimumOnTime (1 second by default) so linked doors and lights visibly react, then turns off. |
 | InteractableSequenceGate | Puzzles: several things must be active, or in order | SequenceMode (All Active, Minimum Count, Ordered Sequence), RequiredInteractables, bResetOnWrongOrder. In Ordered Sequence, a reset also drops the levers back down after a moment (bResetInputs, InputResetDelay). Inputs that start on count right away, except in Ordered Sequence. For puzzles with an order, use levers or buttons, not pickups: a pickup collected out of order can't be collected again. |
@@ -136,9 +138,16 @@ Auto-created on the player. Holds items with quantities. Functions: AddItem, Rem
 
 ### Dialogue (DialogueComponent, InteractableDialogue)
 
-One page of text with player choices. SpeakerName, BodyText, Portrait, Choices. Each choice can require a flag to appear, set a flag when chosen, and activate or deactivate a linked interactable (a linked door opens or closes). bIsRepeatable controls whether it can be opened again.
+Text with player choices. It shows on screen by itself: place `BP_TalkingNPC`, click its Dialogue Component in the Details panel, and set SpeakerName, BodyText, Portrait and Choices. Each choice can require a flag to appear, set a flag when chosen, and activate or deactivate a linked interactable (a linked door opens or closes).
 
-The player can only interact with actors built on InteractableBase. To make a character talk, use an InteractableDialogue next to it, or a Blueprint that calls StartDialogue.
+- The player picks with the mouse or keys 1 to 9. Interact leaves without choosing. The mouse and keyboard belong to the panel while it's open.
+- With no choices, or none the player has the flags for, a Continue button shows.
+- The game keeps running. Taking damage closes the dialogue (bCloseWhenHurt).
+- With bIsRepeatable off, it's used up once the player picks a choice, or continues when it has no choices. Leaving early doesn't count.
+- Only one note or dialogue is open at a time.
+- **To make your own UI,** untick bShowBuiltInPanel. Bind OnDialogueStarted and OnDialogueEnded, get the choices from GetAvailableChoices, and call SelectChoice, ContinueDialogue or CancelDialogue. On a note, use the OnReadableOpened and OnReadableClosed events.
+
+The player can only interact with actors built on InteractableBase. To make a character of your own talk, duplicate BP_TalkingNPC and swap its mesh, or call StartDialogue on a Dialogue Component from Blueprint.
 
 ### Player character (PlayerCharacterBase)
 

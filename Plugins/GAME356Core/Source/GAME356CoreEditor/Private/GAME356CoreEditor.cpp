@@ -89,12 +89,12 @@ void FGAME356CoreEditorModule::RegisterPlacementCategories()
 	// Only things that work as soon as they're placed. The plain classes have no mesh, so the player
 	// couldn't see or use them: list a Blueprint instead. (The GAME356.Content.PanelItemsAreUsable
 	// test checks this.) Volumes and gates are meant to be invisible, so their classes are fine.
-	// TODO(A2): add the note and the talking NPC back once they have on-screen text.
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Lever.BP_Lever"),         S); S += 10;
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Button.BP_Button"),       S); S += 10;
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Torch.BP_Torch"),         S); S += 10;
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_SpikeTrap.BP_SpikeTrap"), S); S += 10;
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Key.BP_Key"),             S); S += 10;
+	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Note.BP_Note"),           S); S += 10;
 	RegisterClassItem(CategoryInteractables, AInteractableTriggerVolume::StaticClass(), S); S += 10;
 	RegisterClassItem(CategoryInteractables, AInteractableSequenceGate::StaticClass(),  S); S += 10;
 
@@ -122,6 +122,7 @@ void FGAME356CoreEditorModule::RegisterPlacementCategories()
 
 	// GAME356: Dialogue & Inventory -----------------------------------------
 	S = 10;
+	RegisterBlueprintItem(CategoryDialogueInv, TEXT("/Game/_Kit/Blueprints/Interactables/BP_TalkingNPC.BP_TalkingNPC"), S); S += 10;
 	RegisterBlueprintItem(CategoryDialogueInv, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Gem.BP_Gem"), S); S += 10;
 }
 

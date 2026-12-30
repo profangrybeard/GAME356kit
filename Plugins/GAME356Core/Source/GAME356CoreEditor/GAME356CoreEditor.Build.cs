@@ -18,6 +18,8 @@ public class GAME356CoreEditor : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
+			"InputCore",
+			"UMG",
 			"Slate",
 			"SlateCore",
 			"UnrealEd",

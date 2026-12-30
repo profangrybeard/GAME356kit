@@ -16,7 +16,7 @@ Do the setup first. After that, the stations can be done in any order.
 
 **Interactables**
 
-Drag them in from the GAME356 categories in the Place Actors panel: `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key` and `BP_Gem`. For doors, use `doorMetal`. There's nothing to build.
+Drag them in from the GAME356 categories in the Place Actors panel: `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key`, `BP_Gem`, `BP_Note` and `BP_TalkingNPC`. For doors, use `doorMetal`. There's nothing to build.
 
 **Level Blueprint keys**
 
@@ -30,7 +30,7 @@ Drag them in from the GAME356 categories in the Place Actors panel: `BP_Lever`, 
 
 | | ID | Do this | You should see |
 |---|---|---|---|
-| [ ] | A1 | Look through the GAME356 categories in Place Actors. | The six Blueprints are listed. Plain Lever, Door, Dialogue and the like are gone. |
+| [ ] | A1 | Look through the GAME356 categories in Place Actors. | The eight Blueprints are listed. Plain Lever, Door, Dialogue and the like are gone. |
 | [ ] | A1 | Place `BP_Lever` and `BP_Button` (on a wall). Use each twice. | The handle swings and swings back. The cap presses in and comes back out. |
 | [ ] | A1 | Place `BP_Torch`. Use it twice. | The flame and light go out together, then come back. |
 | [ ] | A1 | Place `BP_SpikeTrap`. Walk onto it. | The spikes come up, you take damage, and they go down about 3 seconds later. |
@@ -38,6 +38,20 @@ Drag them in from the GAME356 categories in the Place Actors panel: `BP_Lever`, 
 | [ ] | A1 | Collect `BP_Key` and `BP_Gem`. | Each shows a "Pick Up" prompt, then disappears. |
 | [ ] | B21 | Put a lever inside a large trigger volume. Aim at it from outside, then from inside. | The "Pull Lever" prompt shows both times. |
 | [ ] | A1 | **Question:** are the sizes and heights comfortable next to the player? | ____ |
+
+## Station 0b: Notes and dialogue
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | A2 | Read `BP_Note`. Walk around it, look away and press E. | The text shows, you can still move, and E closes it. |
+| [ ] | A2 | Read it again and walk away. | It closes after a few steps. |
+| [ ] | A2 | Talk to `BP_TalkingNPC`. Try the mouse, then keys 1 and 2, then E. | Each closes the panel. You can move and look around straight away. |
+| [ ] | A2 | Hold W while you press E to talk, then let go. Leave the conversation. | The character stands still and doesn't keep walking afterwards. |
+| [ ] | A2 | Link one of its choices to a door. Pick that choice. | The door opens. |
+| [ ] | A2 | Talk while a `BP_Enemy_Melee` is chasing you. | The first hit closes the panel and you can fight. |
+| [ ] | A2 | Same with a `BP_CombatEnemy`. | **Question:** does its hit close the panel too? ____ |
+| [ ] | A2 | Press Escape during a conversation. | **Question:** does it close the panel, or stop Play? ____ |
+| [ ] | A2 | **Question:** are the text size and panel position comfortable? | ____ |
 
 ## Station 1: Levers and doors
 
@@ -140,6 +154,6 @@ If the C1 row fails, make a Blueprint child of PatrolPath instead. Add the Scene
 
 - Any row that didn't match, with what happened instead.
 - Your B18 decision.
-- Answers to the questions: B10, B13, C1 (two rows), C2, C3 (two rows) and the sizes question in station 0.
+- Answers to the questions: B10, B13, C1 (two rows), C2, C3 (two rows), the sizes question in station 0 and the three questions in station 0b.
 
 Don't commit the test level. It's only for this check.

@@ -21,22 +21,17 @@ void AInteractableDialogue::OnInteract_Implementation(AActor* InteractingActor)
 		else
 		{
 			DialogueComp->StartDialogue(InteractingActor);
+			if (DialogueComp->bIsDialogueActive)
+			{
+				PlayInteractableSound(InteractSound);
+			}
 		}
 	}
 }
 
 bool AInteractableDialogue::CanInteract_Implementation(AActor* InteractingActor) const
 {
-	if (!DialogueComp)
-	{
-		return false;
-	}
-
-	// Can't interact if already completed and not repeatable
-	if (DialogueComp->bHasBeenCompleted && !DialogueComp->bIsRepeatable)
-	{
-		return false;
-	}
-
-	return true;
+	// One-use dialogue (Is Repeatable or Is Reusable off) is used up once it has been completed
+	return bIsEnabled && DialogueComp && !DialogueComp->IsFinished()
+		&& (bIsReusable || !DialogueComp->bHasBeenCompleted);
 }

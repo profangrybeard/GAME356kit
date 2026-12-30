@@ -139,10 +139,10 @@ Wire a melee attack input to call `UGameplayStatics::ApplyDamage()` on hit actor
 
 ## 6. Dialogue System Setup
 
-### Option A: InteractableDialogue Actor (Easiest)
+### Option A: BP_TalkingNPC (Easiest)
 
-1. **Place an InteractableDialogue** in your level
-2. **Configure in Details:**
+1. **Place `BP_TalkingNPC`** in your level (Place Actors, GAME356: Dialogue & Inventory)
+2. **Click Dialogue Component** in its Details panel and set:
    - `Speaker Name`: "Guard Captain"
    - `Body Text`: "Halt! State your business, traveler."
    - `Portrait`: Optional texture
@@ -159,15 +159,16 @@ Wire a melee attack input to call `UGameplayStatics::ApplyDamage()` on hit actor
 3. Configure the same properties as above
 4. **Call StartDialogue** from your own interaction logic (Blueprint event, overlap, etc.)
 
-### Dialogue UI (Blueprint Work)
+### Dialogue UI
 
-The C++ fires events — students build the widget:
+The text and choices show on screen by themselves. No widget needed.
 
-1. Create a **Widget Blueprint** (WBP_DialogueUI)
-2. Design: Speaker name text, body text, vertical box of choice buttons
-3. On `OnDialogueOpened` event → populate the widget with data, add to viewport
-4. Each choice button → call `SelectChoice(Index)` on the DialogueComponent
-5. On `OnDialogueClosed` event → remove widget from viewport
+To build your own UI instead:
+
+1. Untick **Show Built In Panel** on the Dialogue Component
+2. Bind **On Dialogue Started** and show your widget. Get the text from the component and the choices from `GetAvailableChoices`
+3. Each choice button calls `SelectChoice(Index)`
+4. Bind **On Dialogue Ended** and remove your widget
 
 ### Flags and KeyInventoryComponent
 
@@ -191,7 +192,7 @@ Dialogue flags use the same `KeyInventoryComponent` as door keys:
 | KeyInventoryComponent | On player character BP | For door keys and dialogue flags |
 | DialogueComponent | On any actor BP | For NPC/object dialogue |
 | InteractableDialogue | In your level | Standalone dialogue actor |
-| Dialogue UI widget | `_Kit/Blueprints/UI/` or `_StudentWork/` | Student builds this in BP |
+| Dialogue UI | Built in | Untick Show Built In Panel to make your own |
 
 ---
 

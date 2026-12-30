@@ -16,10 +16,12 @@
 #include "PlayerCharacterBase.h"
 #include "AI/EncounterTrigger.h"
 #include "Interactables/InteractableButton.h"
+#include "Interactables/InteractableDialogue.h"
 #include "Interactables/InteractableInventoryItem.h"
 #include "Interactables/InteractableLever.h"
 #include "Interactables/InteractableLight.h"
 #include "Interactables/InteractablePickup.h"
+#include "Interactables/InteractableReadable.h"
 #include "Interactables/InteractableSequenceGate.h"
 #include "Interactables/InteractableTrap.h"
 #include "Interactables/InteractableTriggerVolume.h"
@@ -320,6 +322,23 @@ GAME356_TEST(FGAME356KitBlueprintsTest, "GAME356.Content.ReadyMadeInteractablesW
 		TestEqual(TEXT("BP_Gem adds one Gem"), Items->GetItemCount(TEXT("Gem")), 1);
 		TestTrue(TEXT("BP_Gem disappears"), Gem->IsHidden());
 	}
+
+	if (AInteractableReadable* Note = SpawnKit<AInteractableReadable>(World, TEXT("BP_Note")); Usable(Note, TEXT("BP_Note")))
+	{
+		TestFalse(TEXT("BP_Note comes with text"), Note->Title.IsEmpty() || Note->BodyText.IsEmpty());
+		Note->OnInteract(Player);
+		TestTrue(TEXT("BP_Note opens"), Note->bIsBeingRead);
+	}
+
+	if (AInteractableDialogue* Npc = SpawnKit<AInteractableDialogue>(World, TEXT("BP_TalkingNPC")); Usable(Npc, TEXT("BP_TalkingNPC")))
+	{
+		const USkeletalMeshComponent* Body = Npc->FindComponentByClass<USkeletalMeshComponent>();
+		TestTrue(TEXT("BP_TalkingNPC has a body and an idle animation"), Body && Body->GetSkeletalMeshAsset() && Body->AnimationData.AnimToPlay);
+		TestFalse(TEXT("BP_TalkingNPC comes with text"), Npc->DialogueComp->SpeakerName.IsEmpty() || Npc->DialogueComp->BodyText.IsEmpty());
+		TestEqual(TEXT("BP_TalkingNPC comes with two choices"), Npc->DialogueComp->Choices.Num(), 2);
+		Npc->OnInteract(Player);
+		TestTrue(TEXT("BP_TalkingNPC talks"), Npc->DialogueComp->bIsDialogueActive);
+	}
 	return true;
 }
 
@@ -338,6 +357,8 @@ GAME356_TEST(FGAME356TraceHitsKitBlueprintsTest, "GAME356.Content.InteractionTra
 		{ TEXT("BP_SpikeTrap"), FVector(200, 0, 150), FVector(0, 0, 2),      false },
 		{ TEXT("BP_Key"),       FVector(200, 0, 150), FVector(0, 0, 38),     true },
 		{ TEXT("BP_Gem"),       FVector(200, 0, 150), FVector(0, 0, 38),     true },
+		{ TEXT("BP_Note"),      FVector(200, 0, 150), FVector(0, 0, 98),     true },
+		{ TEXT("BP_TalkingNPC"), FVector(200, 0, 150), FVector(0, 0, 120),  true },
 	};
 	for (const FAim& Aim : Aims)
 	{
@@ -410,7 +431,7 @@ GAME356_TEST(FGAME356PanelItemsTest, "GAME356.Content.PanelItemsAreUsable")
 			++Checked;
 		}
 	}
-	TestTrue(TEXT("Checked the ready-made items"), Checked >= 6);
+	TestTrue(TEXT("Checked the ready-made items"), Checked >= 8);
 	return true;
 }
 

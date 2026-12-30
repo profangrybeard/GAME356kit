@@ -3,27 +3,38 @@
 #include "Components/DialogueComponent.h"
 #include "Components/KeyInventoryComponent.h"
 #include "Interactables/InteractableBase.h"
-#include "GameFramework/Character.h"
-#include "GameFramework/CharacterMovementComponent.h"
+#include "UI/TextPanelSubsystem.h"
 
 UDialogueComponent::UDialogueComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
+void UDialogueComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// The speaker is gone: don't leave the player held still in front of an open panel
+	if (EndPlayReason == EEndPlayReason::Destroyed && !IsUnreachable())
+	{
+		CancelDialogue();
+	}
+	else if (UTextPanelSubsystem* TextPanels = UTextPanelSubsystem::Get(this))
+	{
+		// The level is closing (or this is already being deleted): too late to run Blueprint events
+		bIsDialogueActive = false;
+		TextPanels->Finish(this);
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+bool UDialogueComponent::IsFinished() const
+{
+	return bHasBeenCompleted && !bIsRepeatable;
+}
+
 void UDialogueComponent::StartDialogue(AActor* Initiator)
 {
-	if (!Initiator)
-	{
-		return;
-	}
-
-	// Guard: already active or already completed and not repeatable
-	if (bIsDialogueActive)
-	{
-		return;
-	}
-	if (bHasBeenCompleted && !bIsRepeatable)
+	Initiator = UTextPanelSubsystem::FindReader(this, Initiator);
+	if (!Initiator || bIsDialogueActive || IsFinished())
 	{
 		return;
 	}
@@ -34,18 +45,43 @@ void UDialogueComponent::StartDialogue(AActor* Initiator)
 	// Filter choices based on initiator's flags
 	CurrentAvailableChoices = GetAvailableChoices(Initiator);
 
-	// Disable movement if configured
-	if (bDisableMovementDuringDialogue)
+	if (UTextPanelSubsystem* TextPanels = UTextPanelSubsystem::Get(this))
 	{
-		ACharacter* Character = Cast<ACharacter>(Initiator);
-		if (Character && Character->GetCharacterMovement())
+		FTextPanelSession Session;
+		Session.Source = this;
+		Session.SourceActor = GetOwner();
+		Session.Viewer = Initiator;
+		Session.bHoldStill = bDisableMovementDuringDialogue;
+		Session.bCloseWhenHurt = bCloseWhenHurt;
+		Session.bShowPanel = bShowBuiltInPanel;
+		Session.RequestClose = [this]() { CancelDialogue(); };
+		Session.Pick = [this](int32 Index)
 		{
-			Character->GetCharacterMovement()->DisableMovement();
+			if (Index == INDEX_NONE)
+			{
+				ContinueDialogue();
+			}
+			else
+			{
+				SelectChoice(Index);
+			}
+		};
+
+		FTextPanelContent Content;
+		Content.Title = SpeakerName;
+		Content.Body = BodyText;
+		Content.Picture = Portrait;
+		Content.bTakesInput = true;
+		for (const FDialogueChoice& Choice : CurrentAvailableChoices)
+		{
+			Content.Choices.Add(Choice.ChoiceText);
 		}
+		TextPanels->Open(Session, Content);
 	}
 
-	// Fire Blueprint event with filtered choices
+	// Fire Blueprint events
 	OnDialogueOpened(SpeakerName, BodyText, Portrait, CurrentAvailableChoices);
+	OnDialogueStarted.Broadcast(this);
 }
 
 void UDialogueComponent::SelectChoice(int32 ChoiceIndex)
@@ -61,7 +97,9 @@ void UDialogueComponent::SelectChoice(int32 ChoiceIndex)
 		return;
 	}
 
-	const FDialogueChoice& Choice = CurrentAvailableChoices[ChoiceIndex];
+	// A copy: a Blueprint reacting to the choice may start another dialogue, which closes this one
+	const FDialogueChoice Choice = CurrentAvailableChoices[ChoiceIndex];
+	bHasBeenCompleted = true;
 
 	// Apply consequences: set flag on initiator's KeyInventoryComponent
 	if (Choice.FlagToSet != NAME_None && CurrentInitiator.IsValid())
@@ -84,75 +122,63 @@ void UDialogueComponent::SelectChoice(int32 ChoiceIndex)
 	OnChoiceSelected(ChoiceIndex, Choice);
 	OnDialogueChoiceMade.Broadcast(this, ChoiceIndex, Choice);
 
-	bHasBeenCompleted = true;
-
 	EndDialogue();
 }
 
-void UDialogueComponent::CancelDialogue()
+void UDialogueComponent::ContinueDialogue()
 {
 	if (!bIsDialogueActive)
 	{
 		return;
 	}
 
+	// With no choices to make, reading it is finishing it. If there are choices but the player lacks the
+	// flags for all of them, it isn't finished: they can come back with what they need.
+	if (Choices.Num() == 0)
+	{
+		bHasBeenCompleted = true;
+	}
+	EndDialogue();
+}
+
+void UDialogueComponent::CancelDialogue()
+{
 	EndDialogue();
 }
 
 TArray<FDialogueChoice> UDialogueComponent::GetAvailableChoices(AActor* Initiator) const
 {
+	const UKeyInventoryComponent* KeyComp = Initiator ? Initiator->FindComponentByClass<UKeyInventoryComponent>() : nullptr;
+
 	TArray<FDialogueChoice> Available;
-
-	if (!Initiator)
-	{
-		// No initiator — return all choices without flag requirements
-		for (const FDialogueChoice& Choice : Choices)
-		{
-			if (Choice.RequiredFlag == NAME_None)
-			{
-				Available.Add(Choice);
-			}
-		}
-		return Available;
-	}
-
-	UKeyInventoryComponent* KeyComp = Initiator->FindComponentByClass<UKeyInventoryComponent>();
-
 	for (const FDialogueChoice& Choice : Choices)
 	{
-		if (Choice.RequiredFlag == NAME_None)
+		if (Choice.RequiredFlag == NAME_None || (KeyComp && KeyComp->HasKey(Choice.RequiredFlag)))
 		{
-			// No flag requirement — always available
-			Available.Add(Choice);
-		}
-		else if (KeyComp && KeyComp->HasKey(Choice.RequiredFlag))
-		{
-			// Initiator has the required flag
 			Available.Add(Choice);
 		}
 	}
-
 	return Available;
 }
 
 void UDialogueComponent::EndDialogue()
 {
-	bIsDialogueActive = false;
-
-	// Re-enable movement
-	if (bDisableMovementDuringDialogue && CurrentInitiator.IsValid())
+	if (!bIsDialogueActive)
 	{
-		ACharacter* Character = Cast<ACharacter>(CurrentInitiator.Get());
-		if (Character && Character->GetCharacterMovement())
-		{
-			Character->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-		}
+		return;
 	}
 
-	// Fire Blueprint event
-	OnDialogueClosed();
-
-	// Clear state
+	bIsDialogueActive = false;
 	CurrentInitiator = nullptr;
 	CurrentAvailableChoices.Empty();
+
+	// Take the panel down and let the player move, before anything reacting to the close runs
+	if (UTextPanelSubsystem* TextPanels = UTextPanelSubsystem::Get(this))
+	{
+		TextPanels->Finish(this);
+	}
+
+	// Fire Blueprint events
+	OnDialogueClosed();
+	OnDialogueEnded.Broadcast(this);
 }

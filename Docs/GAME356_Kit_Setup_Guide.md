@@ -53,12 +53,19 @@ The kit provides ready-to-use interactable Blueprints in `_Kit/Blueprints/`.
 ### Basic Workflow
 
 1. Open the **Place Actors** panel (Window, then Place Actors) and pick **GAME356: Interactables**. The same Blueprints are in `_Kit/Blueprints/` in the Content Browser
-2. Drag one into your level: a door, `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap` or `BP_Key`. `BP_Gem` is under **GAME356: Dialogue & Inventory**
+2. Drag one into your level: a door, `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key` or `BP_Note`. `BP_Gem` and `BP_TalkingNPC` are under **GAME356: Dialogue & Inventory**
 3. Select it and configure in the **Details** panel
 4. To link interactables (e.g., lever opens door):
    - Select the lever
    - In Details, find **LinkedInteractables**
    - Click **+** and use the eyedropper to pick the door
+
+### Notes and Dialogue
+
+- **`BP_Note`:** select it and type a **Title** and **Body Text**. The text shows on screen when the player reads it
+- **`BP_TalkingNPC`:** select it, click **Dialogue Component** in the Details panel, then set **Speaker Name**, **Body Text** and **Choices**
+
+Keep the text to about a page. Longer text shrinks to fit the screen.
 
 ### Creating Custom Interactables
 

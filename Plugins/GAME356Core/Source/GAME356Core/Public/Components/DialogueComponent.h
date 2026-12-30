@@ -52,6 +52,9 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnDialogueChoiceMade,
 	int32, ChoiceIndex,
 	const FDialogueChoice&, Choice);
 
+/** Broadcast when a dialogue opens or closes. */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDialogueOpenChanged, UDialogueComponent*, DialogueComp);
+
 /**
  * Dialogue component for presenting text with player choices.
  *
@@ -63,10 +66,12 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnDialogueChoiceMade,
  * Flags use KeyInventoryComponent — "HasMetGuard" is stored the same
  * way as "IronKey". One system, no extra components needed.
  *
- * Students: Add this component to your Blueprint. Implement
- * OnDialogueOpened in your widget to display the UI.
- * Call SelectChoice(Index) from your UI button clicks.
- * Or use InteractableDialogue for a ready-made drag-and-drop actor.
+ * Students: the text and choices show on screen by themselves. To use it
+ * on your own actor, add this component and call StartDialogue. Or place
+ * BP_TalkingNPC, which is ready to use.
+ *
+ * To make your own UI, untick Show Built In Panel. Bind OnDialogueStarted and
+ * OnDialogueEnded, and call SelectChoice or CancelDialogue from your buttons.
  */
 UCLASS(Blueprintable, ClassGroup=(GAME356), meta=(BlueprintSpawnableComponent))
 class GAME356CORE_API UDialogueComponent : public UActorComponent
@@ -100,11 +105,19 @@ public:
 	// CONFIG
 	// ============================================
 
-	/** Disable player movement while dialogue is open */
+	/** Show the text and choices on screen. Untick only if you are making your own UI. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue|Config")
+	bool bShowBuiltInPanel = true;
+
+	/** Close the dialogue when the player takes damage, so they can defend themselves */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue|Config")
+	bool bCloseWhenHurt = true;
+
+	/** Hold the player still while dialogue is open. The built-in panel takes the mouse and keyboard either way. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue|Config")
 	bool bDisableMovementDuringDialogue = true;
 
-	/** Can this dialogue be triggered more than once? */
+	/** Can this dialogue be triggered more than once? If not, it closes for good once the player picks a choice, or reads it when it has no choices. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue|Config")
 	bool bIsRepeatable = true;
 
@@ -136,6 +149,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Dialogue")
 	void SelectChoice(int32 ChoiceIndex);
 
+	/** Close a dialogue that has no choices to pick. This is what the Continue button does. */
+	UFUNCTION(BlueprintCallable, Category = "Dialogue")
+	void ContinueDialogue();
+
+	/** Has it been completed, with Is Repeatable off? */
+	UFUNCTION(BlueprintPure, Category = "Dialogue")
+	bool IsFinished() const;
+
 	/** Get only the choices the initiator is eligible to see (filtered by RequiredFlag). */
 	UFUNCTION(BlueprintPure, Category = "Dialogue")
 	TArray<FDialogueChoice> GetAvailableChoices(AActor* Initiator) const;
@@ -145,7 +166,7 @@ public:
 	// ============================================
 
 	/**
-	 * Fired when dialogue opens. Implement in Blueprint to display UI.
+	 * Fired when dialogue opens. The built-in panel already shows it; use this for extras or your own UI.
 	 * The AvailableChoices array is pre-filtered — only eligible choices are included.
 	 */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Dialogue|Events")
@@ -164,9 +185,20 @@ public:
 	// DELEGATES (Bind from other actors)
 	// ============================================
 
+	/** Broadcast when the dialogue opens */
+	UPROPERTY(BlueprintAssignable, Category = "Dialogue|Events")
+	FOnDialogueOpenChanged OnDialogueStarted;
+
+	/** Broadcast when the dialogue closes, after a choice or without one */
+	UPROPERTY(BlueprintAssignable, Category = "Dialogue|Events")
+	FOnDialogueOpenChanged OnDialogueEnded;
+
 	/** Broadcast when a choice is made. External actors can bind to this. */
 	UPROPERTY(BlueprintAssignable, Category = "Dialogue|Events")
 	FOnDialogueChoiceMade OnDialogueChoiceMade;
+
+protected:
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
 	/** The actor who initiated this dialogue */
