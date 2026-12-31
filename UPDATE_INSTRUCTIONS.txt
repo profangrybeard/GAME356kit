@@ -26,7 +26,7 @@ Close Unreal first. Then:
 
 LEVELS THAT USE THE DUNGEON TILES (1.7.0 or earlier)
 ====================================================
-From 1.8.0 the kit doesn't include the Medieval Dungeon tiles. Levels
+From 2.0.0 the kit doesn't include the Medieval Dungeon tiles. Levels
 built with them will have missing walls and floors until you put the
 tiles back.
 

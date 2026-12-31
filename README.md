@@ -4,7 +4,7 @@ A level design kit for Unreal Engine 5.8, made for SCAD's GAME 356, Applied Prin
 
 You drag pieces into a level and set them up in the Details panel. There's no code to write or compile.
 
-**Current version:** 1.8.0 ([release notes](Docs/Release_Notes_v1.8.0.md))
+**Current version:** 2.0.0 ([release notes](Docs/Release_Notes_v2.0.0.md))
 
 ## Where to start
 
@@ -22,13 +22,14 @@ You drag pieces into a level and set them up in the Details panel. There's no co
 3. [Build your first level](#build-your-first-level)
 4. [How linking works](#how-linking-works)
 5. [What's in the kit](#whats-in-the-kit)
-6. [Design ideas, and how to build them](#design-ideas-and-how-to-build-them)
-7. [Learn on your own](#learn-on-your-own)
-8. [Teach with this kit](#teach-with-this-kit)
-9. [Add your own art](#add-your-own-art)
-10. [When something goes wrong](#when-something-goes-wrong)
-11. [All the guides](#all-the-guides)
-12. [License and credits](#license-and-credits)
+6. [Turn a quest into a level](#turn-a-quest-into-a-level)
+7. [Design ideas, and how to build them](#design-ideas-and-how-to-build-them)
+8. [Learn on your own](#learn-on-your-own)
+9. [Teach with this kit](#teach-with-this-kit)
+10. [Add your own art](#add-your-own-art)
+11. [When something goes wrong](#when-something-goes-wrong)
+12. [All the guides](#all-the-guides)
+13. [License and credits](#license-and-credits)
 
 ## Get it running
 
@@ -71,7 +72,7 @@ Content/
   _StudentWork/   YOUR WORK GOES HERE
 Plugins/
   GAME356Core/    The C++ plugin. DO NOT MODIFY
-Docs/             Guides and the assignment brief
+Docs/             Guides and the assignment briefs
 Tools/            For kit maintainers
 ```
 
@@ -195,6 +196,26 @@ There are also a few pieces from Epic's templates, such as a jump pad, a trainin
 
 [CLAUDE.md](CLAUDE.md) explains every system in full. It's written for AI assistants and for people.
 
+## Turn a quest into a level
+
+In the course, you design a quest as numbered stages, each with an objective, a place and a journal entry. The kit has no quest system or on-screen objective list. You build each stage from the pieces you have:
+
+| In your quest | In your level |
+|---|---|
+| A stage begins when the player arrives | A trigger volume, linked to what should change |
+| A stage ends when the player does something | A lever, key, item or fight that opens the way to the next stage |
+| Several things must be done first | A sequence gate set to All Active, linked to the next door |
+| Things must be done in order | A sequence gate set to Ordered Sequence. Use levers, buttons or trigger volumes, not keys or items |
+| The quest giver sends the player off | A `BP_TalkingNPC`. Its text tells the player what to do next |
+| The one branch, where a choice changes the route | Two choices on a `BP_TalkingNPC`, each with its own door as Linked Interactable |
+| Someone remembers what the player did | **Flag To Set** on one choice, and the same word as **Required Flag** on a later one |
+| A journal entry | A `BP_Note` where the stage starts |
+| A spoken line | A sound in the character's **Interact Sound**. It plays when the conversation opens |
+
+A `BP_TalkingNPC` has one page of text and one sound. If a character has more to say later in the quest, place a second copy of them further along.
+
+**Keep a list as you build:** stage number, what starts it, what ends it, and which actors do that. When something doesn't trigger, the list shows you where to look.
+
 ## Design ideas, and how to build them
 
 These are the ideas the course teaches. The kit was made so that each one is quick to try.
@@ -214,9 +235,9 @@ These are the ideas the course teaches. The kit was made so that each one is qui
 You can follow the same path as the class without a teacher. Finish each step before you start the next.
 
 1. **Play the examples.** Visit all 14 rooms. For each one, write down one way you could use it in a level.
-2. **Plan a story, backwards.** Decide how your level ends, then work out what the player must find or do to get there. Draw it as a flow chart.
+2. **Plan a quest, backwards.** Decide how it ends, then work out what the player must find or do to get there. Give it 3 to 6 stages and one choice that changes the route. Draw it as a flow chart.
 3. **Draw it on paper.** Make a top-down map. Mark the path, the doors and keys, the fights, and what the player sees from each doorway. Changing paper is much quicker than changing a level.
-4. **Pick the best part.** Choose the strongest section of your map and build only that. One polished room teaches you more than an unfinished dungeon.
+4. **Cut it down.** Keep only the stages and spaces the quest can't work without. A short quest that's finished teaches you more than a long one that isn't.
 5. **Block it out.** Use plain shapes, and play it often. Don't add detail until the space feels right.
 6. **Light it.** Do this early, because light changes how a space feels.
 7. **Add the systems.** Doors, puzzles, traps and fights. Test each one as you add it.
@@ -224,16 +245,18 @@ You can follow the same path as the class without a teacher. Finish each step be
 9. **Watch people play.** Ask two or three people to try it, and say nothing while they play. Fix the biggest problem, then ask someone new.
 10. **Write it up.** Note what worked, what you cut and what you'd do differently.
 
-**Check your own work.** These questions come from the course's grading criteria:
+**Check your own work.** These questions are based on the course's goals:
 
 - Can a new player tell where to go without being told?
 - Is there a shortcut back that feels satisfying to open?
 - If you turned off half the lights, would you lose information, or only brightness?
 - Can someone tell you what happened in each room from its objects alone?
+- Can someone reach every ending with no help from you?
+- Can the player see each trap coming before it hits?
 - Do the fights use the space, or could they happen anywhere?
 - Did you cut enough to finish what was left?
 
-The [Assignment 3 brief](Docs/GAME356_Assignment3_Brief.md) covers steps 4 to 10 in more detail. Ignore its dates and the instructions for handing work in.
+The [assignment briefs](Docs/GAME356_Assignment_Briefs.md) go into more detail and include full rubrics. Quest Foundations and Quest Design Package cover steps 2 to 4, and the three gates cover the rest. Skip the instructions for handing work in. The class builds in teams of two, so give yourself more time or a smaller quest.
 
 **To see how professionals do it,** look up these talks from the Game Developers Conference:
 
@@ -247,41 +270,57 @@ Some GDC Vault videos need a subscription.
 
 ### How the course is built
 
-Students design on paper before they open Unreal, and each assignment feeds the next.
+The course runs for 20 sessions, two a week for 10 weeks. Students spend four weeks designing a quest on paper, five building it in Unreal, and one shipping it. They design alone, pitch, then build in teams of two: a **designer**, who owns the quest, its characters and its dialogue, and a **level designer**, who owns the space and its art.
 
-| Assignment | What students make | In this repo |
+| Brief | What students make | Type | Points | Due |
+|---|---|---|---|---|
+| Quest Foundations | A quest written backwards from its ending: beat sheet, stages, flow diagram | Individual | 15 | Session 4 |
+| Quest Design Package | A design document, characters and dialogue, a paper map and a pitch | Individual | 25 | Session 8 |
+| Playable Blockout Gate | The quest playable to every ending in plain shapes, with first lighting | Team | 20 | Session 12 |
+| Content Complete Gate | Final art, traps, characters and every line of dialogue in | Team | 20 | Session 16 |
+| Ship | Relit, voiced, tested by another team, fixed and presented | Team | 20 | Session 20 |
+
+**[All five briefs](Docs/GAME356_Assignment_Briefs.md)** are in this repo, with their timelines and full rubrics. Slides, lecture notes and sample student work are not.
+
+### Session by session
+
+| Session | In class | Kit |
 |---|---|---|
-| 1. Story and graph (20%) | A quest designed backwards from its goal, with a design document and a flow graph, pitched to the class | Not included |
-| 2. Encounter design (20%) | A paper level plan of that quest: maps, encounter sheets and storytelling plans | Not included |
-| 3. Level construction (22.5%) | The strongest section of that plan, built and playable in Unreal | [Brief and rubric](Docs/GAME356_Assignment3_Brief.md) |
+| 1 | How a quest gets built | |
+| 2 | Quests written backwards | |
+| 3 | Stages, objectives and branching | |
+| 4 | Consequence and fail states | |
+| 5 | Characters and dialogue | |
+| 6 | The quest as a space, and the paper map | |
+| 7 | The quest design document | Preview trigger volumes and gates: rooms 7, 8 and 9 |
+| 8 | Pitch day. Teams form | |
+| 9 | Team launch. Blocking starts | Everyone installs the kit and makes a first level |
+| 10 | Blocking and quest wiring | [Turn a quest into a level](#turn-a-quest-into-a-level) |
+| 11 | Lighting and wiring | Rooms 5 and 12 |
+| 12 | **Playable Blockout Gate:** an outside player, in silence | |
+| 13 | Swap plain shapes for a tileset | [Add your own art](#add-your-own-art) |
+| 14 | Traps and special interactions | Rooms 6 and 14 |
+| 15 | Work session and desk crits | |
+| 16 | **Content Complete Gate** | |
+| 17 | Relighting over final art | |
+| 18 | Test day: every team plays another team's quest | |
+| 19 | Voice, effects and feedback | |
+| 20 | **Ship and present** | |
 
-The rest of the grade isn't covered here. There are no slides or lecture notes in this repo, and no example student work.
-
-### Assignment 3, session by session
-
-It was planned for five class sessions, with a checkpoint at each one after the first.
-
-| Session | In class | Due |
-|---|---|---|
-| 1 | Kit setup, modular building, blockout | |
-| 2 | Painting with light. Desk crits to cut scope | Blockout and a note on what was cut |
-| 3 | Combat and encounters | Lighting pass. Nothing new gets added after this |
-| 4 | Environmental storytelling and polish | Encounters and interactables working |
-| 5 | Presentations and critique | Playable level and process note |
-
-Lighting and environmental storytelling are worth the most in the rubric, at 20% each. That's deliberate: lighting is taught as a design skill, not a finishing touch.
+The three team gates all test the same thing: can someone who has never seen the quest finish it without help? That's why teams wire the whole quest in plain shapes before any art goes in.
 
 ### Before the term starts
 
 - [ ] Install Unreal Engine 5.8 and open the kit on a **classroom computer**, not only your own. Confirm that `Lvl_Examples` plays.
 - [ ] Get IT to install that exact version if it isn't there. It's the most likely thing to cost you a class.
-- [ ] Update the dates, weights and hand-in instructions in the Assignment 3 brief. It has the dates from its last run.
+- [ ] Copy the briefs into your own course site. Add your dates, and change the hand-in rules to suit your school.
+- [ ] Pick a setting. The briefs use Malifaux, a tabletop game world by Wyrd Games. Tim's [Malifaux reference site](https://profangrybeard.github.io/Malifaux4eDB/) helps students learn it, or you can swap in another world. This course is unofficial fan work, not made or endorsed by Wyrd Games.
 - [ ] Fill in the AI policy near the top of [CLAUDE.md](CLAUDE.md). It has placeholders for your rules. AI assistants that students point at the project are told to follow what you write there.
-- [ ] Decide whether students may use art from Fab. See [Add your own art](#add-your-own-art).
+- [ ] Have students add the Medieval Dungeon pack to their own Fab library before session 13. See [Add your own art](#add-your-own-art).
 - [ ] Do [Build your first level](#build-your-first-level) yourself. It covers most of the questions you'll get.
 - [ ] Read [ASSETS.md](ASSETS.md) before you share the kit with your class.
 
-### A first class that works
+### The first class with the kit
 
 1. Everyone downloads the kit, extracts it to a short path and opens `Lvl_Examples`. Allow extra time for the first launch.
 2. Students explore the rooms in pairs and pick three features they want to use.
@@ -292,14 +331,16 @@ Lighting and environmental storytelling are worth the most in the rubric, at 20%
 ### During the term
 
 - **Backups:** students should copy their `_StudentWork` folder somewhere safe after every session.
-- **Kit updates:** try not to update in the middle of an assignment. If you have to, send students to [UPDATE_INSTRUCTIONS.txt](UPDATE_INSTRUCTIONS.txt), and test it on one student's level first.
+- **Working in pairs:** have each person work in their own sublevel, so nobody overwrites anyone. Test how your school's shared drive handles this before session 9.
+- **Kit updates:** try not to update once teams have started building. If you have to, send students to [UPDATE_INSTRUCTIONS.txt](UPDATE_INSTRUCTIONS.txt), and test it on one student's level first.
 - **Collecting work:** the simplest hand-in is the student's folder from `_StudentWork`. Copy it into a clean kit of the same version to play it. If they used art from Fab, you need that too.
 - **Questions about settings:** point students to the matching room in `Lvl_Examples`. The sign usually has the answer.
 
 ### Fitting it to your class
 
+- **Working alone:** cut the quest to three stages, and let each student take both roles.
 - **No fantasy theme needed.** The kit's art is plain. A door can be an airlock, and a key can be a keycard.
-- **Shorter course:** skip assignments 1 and 2. Have students draw a one-page map and go straight to assignment 3.
+- **Shorter course:** have students draw a one-page map of a three-stage quest, then go straight to the Playable Blockout Gate.
 - **Beginners:** use only doors, keys, levers, torches and notes. Leave out combat.
 - **Advanced students:** have them make Blueprint versions of kit pieces in their own folder. The [setup guide](Docs/GAME356_Kit_Setup_Guide.md) shows how.
 - **Changing the kit itself:** the C++ source is included, along with automated tests. Start with the [maintainer notes](Docs/WORKSPACE.md) and the [build and test instructions](Tools/EditorScripts/README.md).
@@ -327,7 +368,7 @@ To use your own mesh for a working lever, door or torch, duplicate the kit Bluep
 | Your changes vanished after an update | They were outside `_StudentWork` |
 | Unreal says a path is too long | Move the project closer to the drive root and use shorter names |
 
-Still stuck? Find the example room that does what you want, and compare its settings with yours one at a time. Known issues are listed in the [release notes](Docs/Release_Notes_v1.8.0.md#known-issues).
+Still stuck? Find the example room that does what you want, and compare its settings with yours one at a time. Known issues are listed in the [release notes](Docs/Release_Notes_v2.0.0.md#known-issues).
 
 The guides sometimes say to ask your professor. If you don't have one, start with that comparison.
 
@@ -338,8 +379,9 @@ The guides sometimes say to ask your professor. If you don't have one, start wit
 | [Setup guide](Docs/GAME356_Kit_Setup_Guide.md) | Everyone | Interactables, combat, inventory and updating, step by step |
 | [Combat and dialogue guide](Docs/INTEGRATION_GUIDE.md) | Everyone | Enemies, patrols, encounters and conversations in detail |
 | [CLAUDE.md](CLAUDE.md) | Everyone, and AI assistants | How every system works |
-| [Assignment 3 brief](Docs/GAME356_Assignment3_Brief.md) | Students and professors | The level-building assignment and its rubric |
-| [Release notes](Docs/Release_Notes_v1.8.0.md) | Anyone updating | What changed, and what it does to existing levels |
+| [Assignment briefs](Docs/GAME356_Assignment_Briefs.md) | Students and professors | The five graded briefs, with timelines and rubrics |
+| [Winter 2026 level brief](Docs/GAME356_Assignment3_Brief.md) | Professors | An older, solo version of the level-building assignment, with a lighting and storytelling rubric |
+| [Release notes](Docs/Release_Notes_v2.0.0.md) | Anyone updating | What changed, and what it does to existing levels |
 | [Update instructions](UPDATE_INSTRUCTIONS.txt) | Anyone updating | How to change versions without losing work |
 | [ASSETS.md](ASSETS.md) | Everyone | Who owns what, and what you may share |
 | [Maintainer notes](Docs/WORKSPACE.md) | Kit maintainers | Course background and release steps |

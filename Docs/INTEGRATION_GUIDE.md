@@ -1,6 +1,6 @@
 # Combat and Dialogue Guide
 
-For GAME356 Kit 1.8.0. How to set up enemies, patrols, encounters and conversations in your level.
+For GAME356 Kit 2.0.0. How to set up enemies, patrols, encounters and conversations in your level.
 
 To see each one working first, open `_Kit/Levels/Lvl_Examples`: room 12 is dialogue, 13 is patrols and 14 is an encounter.
 
@@ -204,4 +204,4 @@ Dialogue flags use the same `KeyInventoryComponent` as door keys:
 
 - **v1.3.0** — Combat AI system (EnemyCharacterBase, EnemyAIControllerBase, PatrolPath, EncounterTrigger, HealthComponent)
 - **v1.4.0** — Dialogue system (DialogueComponent, InteractableDialogue), AIControllerClass bugfix
-- **v1.8.0** — Encounters seal and release doors, notes and dialogue show on screen, ready-made Blueprints. See `Release_Notes_v1.8.0.md`
+- **v2.0.0** — Encounters seal and release doors, notes and dialogue show on screen, ready-made Blueprints. See `Release_Notes_v2.0.0.md`

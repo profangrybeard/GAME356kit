@@ -2,7 +2,7 @@
 
 This file is for AI assistants (Claude, ChatGPT, Copilot, Cursor and others) that a GAME 356 student has pointed at this repo, and for the student reading along. It explains what the kit is, how it's organized, and how its systems work, so the assistant can help the student build their level without breaking the kit.
 
-Kit version: 1.8.0. Unreal Engine 5.8.
+Kit version: 2.0.0. Unreal Engine 5.8.
 
 ## Course AI policy
 
@@ -172,8 +172,8 @@ Crouch, jump, WalkSpeed, CrouchSpeed, JumpStrength. Auto-creates KeyInventory, H
 |---|---|
 | No player spawns, or the wrong character | Level isn't using BP_GAME356_GameMode |
 | Enemies stand still | No NavMeshBoundsVolume, or floors without collision |
-| Lever is linked to a door but the door doesn't move | The door is Decorative, or the kit is older than 1.8.0 (there, tick bPropagateInteractionToLinked on the lever) |
+| Lever is linked to a door but the door doesn't move | The door is Decorative, or the kit is older than 2.0.0 (there, tick bPropagateInteractionToLinked on the lever) |
 | Locked door won't open | RequiredKeyTag doesn't exactly match the pickup's KeyTag |
-| Walls and floors missing after updating to 1.8.0 | The level uses the dungeon tiles, which the kit no longer includes. Follow `UPDATE_INSTRUCTIONS.txt` |
+| Walls and floors missing after updating to 2.0.0 | The level uses the dungeon tiles, which the kit no longer includes. Follow `UPDATE_INSTRUCTIONS.txt` |
 | Changes disappeared after an update | They were made inside _Core, _Kit or Plugins |
 | Unreal asks to rebuild modules on open | Wrong engine version. Use the version in the setup guide. Don't click rebuild without asking the professor. |

@@ -4,7 +4,7 @@ and rebind ABP_Manny_Combat's crouch states to them.
 Run headless with the plugin mounted:
   UnrealEditor-Cmd <uproject> -run=pythonscript -script=fix_crouch.py
       -EnablePlugins=PythonScriptPlugin,MoverExamples -unattended -nullrhi
-Needs the GAME356CoreEditor helper unreal.GAME356EditorTools.rebuild_blend_space (plugin 1.8.0+).
+Needs the GAME356CoreEditor helper unreal.GAME356EditorTools.rebuild_blend_space (plugin 2.0.0+).
 Idempotent: re-imports overwrite, node rebinding is by state name.
 """
 import os, tempfile, unreal
@@ -152,7 +152,7 @@ L("nodes bound: %d (expect 5; only the BS_Crouch state is reachable, the MOB1_* 
 unreal.BlueprintEditorLibrary.compile_blueprint(abp)
 unreal.EditorAssetLibrary.save_loaded_asset(abp, only_if_is_dirty=False)
 
-# 4. Remove the earlier strafe blend space (first 1.8.0 attempt) once nothing references it.
+# 4. Remove the earlier strafe blend space (first 2.0.0 attempt) once nothing references it.
 old = DST + "/BS_Crouch_Strafe"
 if unreal.EditorAssetLibrary.does_asset_exist(old):
     refs = unreal.EditorAssetLibrary.find_package_referencers_for_asset(old, load_assets_to_confirm=True)

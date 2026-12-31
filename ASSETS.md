@@ -2,7 +2,7 @@
 
 This repository is distributed only to enrolled GAME 356 students and is not public.
 
-It contains two kinds of content: Tim Lindsey's original work, and Unreal Engine content from Epic Games. From version 1.8.0 there are no Fab packs in it.
+It contains two kinds of content: Tim Lindsey's original work, and Unreal Engine content from Epic Games. From version 2.0.0 there are no Fab packs in it.
 
 The MIT license in `LICENSE` covers only the original work. Epic's content keeps its own license, and you cannot relicense it.
 
@@ -30,7 +30,7 @@ These Blueprints and levels use Unreal's basic shapes and Epic's prototype meshe
 
 **License:** [Unreal Engine EULA](https://www.unrealengine.com/eula). You can use this content in Unreal Engine projects, including your coursework. Don't use it outside Unreal Engine.
 
-## Removed in 1.8.0
+## Removed in 2.0.0
 
 These came with version 1.7.0 and earlier:
 

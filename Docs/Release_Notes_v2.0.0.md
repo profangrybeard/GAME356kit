@@ -1,4 +1,4 @@
-# GAME356 Kit 1.8.0 Release Notes
+# GAME356 Kit 2.0.0 Release Notes
 
 Changes since 1.7.0. Unreal Engine 5.8, the same as before.
 

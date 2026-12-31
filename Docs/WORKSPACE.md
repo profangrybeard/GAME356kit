@@ -22,9 +22,9 @@ Key colleagues referenced in course materials:
 
 An Unreal Engine 5.8 teaching kit for SCAD GAME 356 students. They build their levels in a protected folder (`_StudentWork/`) and receive kit updates without losing their work.
 
-**Current version:** 1.8.0
+**Current version:** 2.0.0
 
-The kit contains only Tim's work and Epic's Unreal Engine content. The Fab packs were removed in 1.8.0, and students add those themselves. Kit Blueprints must never depend on a Fab pack.
+The kit contains only Tim's work and Epic's Unreal Engine content. The Fab packs were removed in 2.0.0, and students add those themselves. Kit Blueprints must never depend on a Fab pack.
 
 ## Where Things Are Described
 
@@ -32,7 +32,7 @@ The kit contains only Tim's work and Epic's Unreal Engine content. The Fab packs
 |---|---|
 | How every system works, and its settings | `CLAUDE.md` |
 | Every property and function | The headers in `Plugins/GAME356Core/Source/GAME356Core/Public/` |
-| What changed in 1.8.0 | `Docs/Release_Notes_v1.8.0.md` |
+| What changed in 2.0.0 | `Docs/Release_Notes_v2.0.0.md` |
 | Known issues, and why things were fixed the way they were | `Docs/Kit_Audit_v1.7.0.md` |
 | Building, testing, and the editor scripts | `Tools/EditorScripts/README.md` |
 | What's in the kit and who owns it | `ASSETS.md` |
@@ -44,7 +44,7 @@ Students don't use Git. They download a ZIP from GitHub, so no file may be store
 
 ## Course Structure and Assignment Arc
 
-> Dates, section and assignment status below are from the course that ended in early 2026. Update them for the next one.
+> **This section describes the Winter 2026 course.** The Winter 2027 course has a new structure: see `Docs/GAME356_Assignment_Briefs.md`. That file is built from the course schedule, with session numbers in place of dates. If the briefs change on Blackboard, update it too.
 
 **GAME 356 — Applied Principles: Game Design**
 SCAD, Winter 2025. Tuesdays/Thursdays → transitioned to Mondays/Wednesdays.
@@ -143,15 +143,15 @@ All building is done with modular tile pieces. Spaces must align to the kit's gr
 5. Write the release notes in `Docs/`.
 6. Tag the release on GitHub.
 
-### Left to Do for 1.8.0
+### Left to Do for 2.0.0
 
-- [ ] Play-mode checklist: `Docs/PlayMode_Checklist_v1.8.0.md`
+- [ ] Play-mode checklist: `Docs/PlayMode_Checklist_v2.0.0.md`
 - [ ] Decide whether standing in a trap should keep hurting the player (B18 in the audit)
 - [ ] Check enemy and trap damage. The player now takes half as much as before (B23)
 - [ ] Fill in the two AI policy placeholders in `CLAUDE.md`
 - [x] Remove the `_test` Blueprints in `_Kit/Blueprints/`. `DoorBase_test` stays: it's a redirector that sends old levels to `DoorBase`
 - [x] Bump the plugin's version number and rebuild
-- [ ] Move the release to the repo students download from, and tag it
+- [ ] Put this repo in the old GAME356kit repo's place, then tag v2.0.0 once the features and playtest are done
 
 ---
 

@@ -1,5 +1,7 @@
 # GAME 356 — Assignment 3: Level Construction
 
+> **From Winter 2026.** The course now uses the briefs in [GAME356_Assignment_Briefs.md](GAME356_Assignment_Briefs.md). This one is kept for reference.
+
 **Weight:** 22.5%
 **Due:** Friday, February 27, 2026 at 11:59 PM
 **Sessions:** 5 (Wednesday Feb 11 through Wednesday Feb 25)

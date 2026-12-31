@@ -1,4 +1,4 @@
-# Play-mode checklist, v1.8.0
+# Play-mode checklist, v2.0.0
 
 Checks the fixes that pass their automated tests but haven't been seen working in Play mode, plus the questions only Play mode can answer. Updated for the ready-made Blueprints (A1). IDs match `Kit_Audit_v1.7.0.md`.
 
