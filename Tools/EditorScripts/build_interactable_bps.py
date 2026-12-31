@@ -1,6 +1,6 @@
 """Build the ready-made interactable Blueprints in /Game/_Kit/Blueprints/Interactables.
 
-BP_Lever, BP_Button, BP_Torch, BP_SpikeTrap, BP_Key, BP_Gem, BP_Note and BP_TalkingNPC, made only from
+BP_Lever, BP_Button, BP_Torch, BP_SpikeTrap, BP_FireTrap, BP_Key, BP_Gem, BP_Note and BP_TalkingNPC, made only from
 engine basic shapes, tinted instances of Epic's flat prototype material, one small glow material built
 here, and Epic's mannequin (the NPC). No Event Graph: the plugin moves components tagged "Moving", shows
 components tagged "LitOnly" while a light is on, and puts the note's and NPC's text on screen.
@@ -188,6 +188,21 @@ for i in range(9):
 b.mesh("DisarmPost", "Cube", (14, 14, 80), (0, 120, 40), WOOD, SOLID)
 b.mesh("DisarmKnob", "Sphere", (18, 18, 18), (0, 120, 86), RED, SOLID)
 b.finish(trap_extent=unreal.Vector(55, 55, 50), fired_offset=unreal.Vector(0, 0, 30))
+
+# Fire trap: damage over time. It burns for a while after you step out. The flames go out when it's disarmed.
+b = Builder("BP_FireTrap", unreal.InteractableTrap)
+b.mesh("Plate", "Cube", (110, 110, 4), (0, 0, 2), STONE, WALK)
+for i in range(9):
+    height = 30 + 9 * ((i * 5) % 3)
+    b.mesh("Flame%d" % (i + 1), "Cone", (17, 17, height), ((i % 3 - 1) * 34, (i // 3 - 1) * 34, 4 + height / 2), FLAME, NONE, shadow=False, tag="LitOnly")
+_, light = b.add(unreal.PointLightComponent, "FireLight", None, (0, 0, 70), tag="LitOnly")
+light.set_editor_property("intensity_units", unreal.LightUnits.LUMENS)
+light.set_editor_property("intensity", 900.0)
+light.set_editor_property("attenuation_radius", 500.0)
+light.set_editor_property("light_color", unreal.Color(r=255, g=120, b=40, a=255))
+b.mesh("DisarmPost", "Cube", (14, 14, 80), (0, 120, 40), WOOD, SOLID)
+b.mesh("DisarmKnob", "Sphere", (18, 18, 18), (0, 120, 86), RED, SOLID)
+b.finish(trap_extent=unreal.Vector(55, 55, 50), damage_mode=unreal.TrapDamageMode.CONTINUOUS, damage=4.0, damage_interval=0.5, linger_time=2.0)
 
 # Key: opens doors whose Required Key Tag is also "Key".
 b = Builder("BP_Key", unreal.InteractablePickup)

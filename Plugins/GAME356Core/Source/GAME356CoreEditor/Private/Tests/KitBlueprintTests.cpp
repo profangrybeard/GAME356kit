@@ -309,6 +309,21 @@ GAME356_TEST(FGAME356KitBlueprintsTest, "GAME356.Content.ReadyMadeInteractablesW
 		}
 	}
 
+	if (AInteractableTrap* Fire = SpawnKit<AInteractableTrap>(World, TEXT("BP_FireTrap")); Usable(Fire, TEXT("BP_FireTrap")))
+	{
+		USceneComponent* Flame = Cast<USceneComponent>(Fire->FindComponentByTag(USceneComponent::StaticClass(), TEXT("LitOnly")));
+		if (TestNotNull(TEXT("BP_FireTrap has flames"), Flame))
+		{
+			const float Before = Health->CurrentHealth;
+			Fire->TriggerTrap(Player);
+			Animate(Fire, 1.2f);
+			TestTrue(TEXT("BP_FireTrap hurts more than once: they burn for a while"), Health->CurrentHealth <= Before - 2.0f * Fire->Damage);
+			TestTrue(TEXT("BP_FireTrap burns while armed"), Flame->IsVisible());
+			Fire->OnInteract(Player);
+			TestFalse(TEXT("BP_FireTrap: disarming puts the flames out"), Flame->IsVisible());
+		}
+	}
+
 	if (AInteractablePickup* Key = SpawnKit<AInteractablePickup>(World, TEXT("BP_Key")); Usable(Key, TEXT("BP_Key")))
 	{
 		Key->OnInteract(Player);
@@ -355,6 +370,8 @@ GAME356_TEST(FGAME356TraceHitsKitBlueprintsTest, "GAME356.Content.InteractionTra
 		{ TEXT("BP_Torch"),     FVector(200, 0, 150), FVector(0, 0, 100),    true },
 		{ TEXT("BP_SpikeTrap"), FVector(200, 120, 150), FVector(0, 120, 60), true },
 		{ TEXT("BP_SpikeTrap"), FVector(200, 0, 150), FVector(0, 0, 2),      false },
+		{ TEXT("BP_FireTrap"),  FVector(200, 120, 150), FVector(0, 120, 60), true },
+		{ TEXT("BP_FireTrap"),  FVector(200, 0, 150), FVector(0, 0, 2),      false },
 		{ TEXT("BP_Key"),       FVector(200, 0, 150), FVector(0, 0, 38),     true },
 		{ TEXT("BP_Gem"),       FVector(200, 0, 150), FVector(0, 0, 38),     true },
 		{ TEXT("BP_Note"),      FVector(200, 0, 150), FVector(0, 0, 98),     true },

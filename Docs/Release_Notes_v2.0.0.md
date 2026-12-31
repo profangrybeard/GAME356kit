@@ -25,6 +25,7 @@ Follow `UPDATE_INSTRUCTIONS.txt`. These changes can affect a level you've alread
 | A Blueprint made from `InteractableBase_test` | That empty Blueprint was removed | Before you update, open yours and use File, Reparent Blueprint to change its parent to InteractableBase |
 | Kit doors | They work the same, but have plain prototype panels instead of dungeon doors | Nothing, or duplicate one and swap its mesh |
 | Fights or traps | Each hit used to cost the player double. Now it counts once, so the player survives twice as many hits | Play your fights again. Raise the damage if they're too easy |
+| Traps | Someone who stands still in a trap is hit again every time it resets, not just once | Play your traps again. Raise Reset Delay to hit less often, or untick Can Reset for a trap that fires once |
 | Doors linked to a lever, gate, button or dialogue choice | The door now opens when the link turns on, even if it's locked | To make a locked door still need its key, tick Propagate Interaction to Linked on the lever |
 | Doors linked to an encounter | They now close and bar when the fight starts, then go back to their own lock setting | Untick Seal Linked Doors if you don't want that. Tick Open Linked Doors On Clear to open them at the end |
 | Your own dialogue or note UI | The built-in panel shows as well | Untick Show Built In Panel |
@@ -34,7 +35,8 @@ Follow `UPDATE_INSTRUCTIONS.txt`. These changes can affect a level you've alread
 
 - **Quest:** place one, then list its stages with an objective, a journal entry and what finishes each one. Stages can branch (30A and 30B), open doors, start fights and bring in characters. It reports its own setup mistakes. `Lvl_ExampleQuest` is a complete example.
 - **Test commands:** during Play, press ~ and type `kit.Quest`, `kit.Stage 30A`, `kit.Next`, `kit.Reset`, `kit.God` or `kit.KillAll`.
-- **Ready-made Blueprints:** `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key`, `BP_Gem`, `BP_Note` and `BP_TalkingNPC`. The versions with nothing to see are gone from the Place Actors panel. Any already in your level still work.
+- **Ready-made Blueprints:** `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_FireTrap`, `BP_Key`, `BP_Gem`, `BP_Note` and `BP_TalkingNPC`. The versions with nothing to see are gone from the Place Actors panel. Any already in your level still work.
+- **Damage over time:** set a trap's Damage Mode to Continuous and it hurts every Damage Interval. With Linger Time, it keeps burning after the player steps out. `BP_FireTrap` is ready to use.
 - **Use your own meshes without Blueprint code:** duplicate a kit Blueprint, swap the mesh, and tag the moving part `Moving`. On lights, tag the flame `LitOnly`.
 - **Examples level:** `Content/_Kit/Levels/Lvl_Examples`. It replaces `Tileset_Warehouse`.
 - **Text on screen:** notes and dialogue have a built-in panel. Pick choices with the mouse or keys 1 to 9. Getting hurt closes a conversation.
@@ -62,6 +64,7 @@ Follow `UPDATE_INSTRUCTIONS.txt`. These changes can affect a level you've alread
 
 **Traps and lights**
 - A trap hurts whoever is inside when it fires. Step out during the delay and you're safe.
+- Standing still in a trap no longer makes you safe: it hits again each time it resets.
 - Disarm always disarms, even while the trap is going off.
 - Lights really switch on and off, play their sounds, and start in step with the lights they're linked to.
 - Lights the player can't use no longer show a prompt.
@@ -77,7 +80,6 @@ Follow `UPDATE_INSTRUCTIONS.txt`. These changes can affect a level you've alread
 
 ## Known issues
 
-- A player who stands still in a trap is hurt once, not every time it resets.
 - `kit.Reset` doesn't bring back collected keys or fights that have been won. Stop and press Play for a fresh level.
 - In an ordered puzzle, use levers or buttons, not pickups. A pickup collected out of order can't be collected again.
 - Crouching sideways or backward plays the forward crouch walk.

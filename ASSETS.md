@@ -1,6 +1,6 @@
 # What's in this kit, and who owns it
 
-This repository is distributed only to enrolled GAME 356 students and is not public.
+Anyone who has Unreal Engine may use this kit: students, professors and people learning on their own. Installing Unreal Engine means accepting Epic's license, and the Epic content below depends on that.
 
 It contains two kinds of content: Tim Lindsey's original work, and Unreal Engine content from Epic Games. From version 2.0.0 there are no Fab packs in it.
 
@@ -29,6 +29,8 @@ These Blueprints and levels use Unreal's basic shapes and Epic's prototype meshe
 | `Content/__ExternalActors__/`, `Content/__ExternalObjects__/` | The actors placed in `Lvl_ThirdPerson` and `Lvl_Combat` |
 
 **License:** [Unreal Engine EULA](https://www.unrealengine.com/eula). You can use this content in Unreal Engine projects, including your coursework. Don't use it outside Unreal Engine.
+
+**If you share the kit:** give it to people who have Unreal Engine, for use in Unreal Engine. Epic's license treats two kinds of content differently. Content from the engine's Templates folder can be passed on to anyone. Other engine content can go only to people who have accepted the license themselves. The crouch animations are the only files here of the second kind. This is a summary, not legal advice: the license itself is what counts.
 
 ## Removed in 2.0.0
 

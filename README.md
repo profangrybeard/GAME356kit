@@ -41,7 +41,7 @@ You drag pieces into a level and set them up in the Details panel. There's no co
 
 **Install it**
 
-1. On GitHub, choose **Code**, then **Download ZIP**. You don't need Git.
+1. Get the kit as a ZIP. If someone gave you the ZIP, or posted it on your course site, use that. If you have access on GitHub, choose **Code**, then **Download ZIP**. You don't need Git.
 2. Extract it somewhere with a short path, such as `C:\GAME356\`. Windows limits how long file paths can be, and Unreal projects reach that limit quickly.
 3. Double-click `GAME356_Kit.uproject`. The first time takes a while, because Unreal prepares its shaders.
 4. If Unreal asks to rebuild modules, choose **No**. It means you have the wrong engine version.
@@ -89,7 +89,7 @@ Updates replace everything except `_StudentWork`, so changes made anywhere else 
 | 3. Lever and Door | A lever that opens a door, and one that still needs the key |
 | 4. Buttons | A button that pops back, and one that stays on |
 | 5. Torches | One torch that lights four others |
-| 6. Spike Traps | An instant trap, one with a warning delay, and disarming them |
+| 6. Traps | An instant trap, one with a warning delay, one that burns over time, and disarming them |
 | 7. Trigger Volumes | Four ways to react to the player walking in |
 | 8. Gates | A door that needs all three levers, or any two |
 | 9. In Order | Levers that must be pulled in the right order |
@@ -181,7 +181,8 @@ Everything is in the three **GAME356** categories of the Place Actors panel. The
 | `BP_Lever` | Switching something on and off | Linked Interactables |
 | `BP_Button` | A press, held or momentary | Is Momentary, Reset Delay |
 | `BP_Torch` | Light the player can use, or that reacts | Is Lit, Can Toggle |
-| `BP_SpikeTrap` | Danger the player can read and avoid | Damage, Trigger Delay, Reset Delay |
+| `BP_SpikeTrap` | Danger the player can read and avoid. It hits again each time it resets | Damage, Trigger Delay, Reset Delay |
+| `BP_FireTrap` | Damage over time: a little, again and again | Damage, Damage Interval, Linger Time |
 | `BP_Key` | Opening locked doors | Key Tag, Item Name |
 | `BP_Gem` | Things to collect and count | Item Tag, Quantity |
 | `BP_Note` | Notes, books and signs | Title, Body Text |
@@ -268,6 +269,20 @@ These are the ideas the course teaches. The kit was made so that each one is qui
 | **Snack, meal, feast** | Vary the size of your challenges | One patrolling enemy, then a small encounter, then a big one with traps |
 | **Sightlines and framing** | Control what the player sees first in each space | Line a doorway up with what matters in the next room |
 
+### Try it: two kinds of danger
+
+A spike and a fire can do the same total damage and feel completely different. Put a `BP_SpikeTrap` and a `BP_FireTrap` side by side and compare them.
+
+| | Single hit (spikes) | Damage over time (fire) |
+|---|---|---|
+| What it asks | "Can you time this?" | "Is it worth crossing?" |
+| A mistake costs | One big, clear hit | More the longer you hesitate |
+| Settings to change | Damage, Trigger Delay, Reset Delay | Damage, Damage Interval, Linger Time |
+
+To compare them fairly, work out **damage per second**. For the fire, divide Damage by Damage Interval: 4 every 0.5 seconds is 8 per second. For the spikes, divide Damage by the time between strikes: Reset Delay plus Trigger Delay, plus about half a second for the spikes to go down.
+
+Then change only **Linger Time**. At 0, the fire is a place to avoid. At 3, it's something that follows the player out, and escaping it is no longer enough.
+
 ## Learn on your own
 
 You can follow the same path as the class without a teacher. Finish each step before you start the next.
@@ -337,7 +352,7 @@ The course runs for 20 sessions, two a week for 10 weeks. Students spend four we
 | 11 | Lighting and wiring | Rooms 5 and 12, and [the test commands](#test-it-quickly) |
 | 12 | **Playable Blockout Gate:** an outside player, in silence | |
 | 13 | Swap plain shapes for a tileset | [Add your own art](#add-your-own-art) |
-| 14 | Traps and special interactions | Rooms 6 and 14 |
+| 14 | Traps and special interactions | Rooms 6 and 14, and [two kinds of danger](#try-it-two-kinds-of-danger) |
 | 15 | Work session and desk crits | |
 | 16 | **Content Complete Gate** | |
 | 17 | Relighting over final art | |
@@ -353,10 +368,11 @@ The three team gates all test the same thing: can someone who has never seen the
 - [ ] Get IT to install that exact version if it isn't there. It's the most likely thing to cost you a class.
 - [ ] Copy the briefs into your own course site. Add your dates, and change the hand-in rules to suit your school.
 - [ ] Pick a setting. The briefs use Malifaux, a tabletop game world by Wyrd Games. Tim's [Malifaux reference site](https://profangrybeard.github.io/Malifaux4eDB/) helps students learn it, or you can swap in another world. This course is unofficial fan work, not made or endorsed by Wyrd Games.
-- [ ] Fill in the AI policy near the top of [CLAUDE.md](CLAUDE.md). It has placeholders for your rules. AI assistants that students point at the project are told to follow what you write there.
+- [ ] Read the AI policy near the top of [CLAUDE.md](CLAUDE.md), and replace it with your own if you teach this differently. AI assistants that students point at the project are told to follow what it says.
+- [ ] Decide how students get the kit. Post the ZIP on your course site, invite them on GitHub, or do both. Make the ZIP from a fresh download, not from a project you've been working in.
 - [ ] Have students add the Medieval Dungeon pack to their own Fab library before session 13. See [Add your own art](#add-your-own-art).
 - [ ] Do [Build your first level](#build-your-first-level) yourself. It covers most of the questions you'll get.
-- [ ] Read [ASSETS.md](ASSETS.md) before you share the kit with your class.
+- [ ] Read [ASSETS.md](ASSETS.md). Everyone you share the kit with needs their own Unreal Engine license, which they accept when they install it.
 
 ### The first class with the kit
 
@@ -433,4 +449,4 @@ Made by Tim Lindsey for GAME 356 at SCAD.
 - **The plugin, kit Blueprints, examples level and guides** are Tim's original work, under the [MIT license](LICENSE). You can use, change and share them if you keep the license notice.
 - **The mannequins, animations, prototype shapes and combat template** belong to Epic Games. They're covered by the Unreal Engine license, not MIT, and can only be used with Unreal Engine.
 
-[ASSETS.md](ASSETS.md) lists which files are which. Read it before you share the kit or anything made from it.
+Anyone with Unreal Engine may use this kit, in a class or on their own. [ASSETS.md](ASSETS.md) lists which files are whose, and what that means if you share it.

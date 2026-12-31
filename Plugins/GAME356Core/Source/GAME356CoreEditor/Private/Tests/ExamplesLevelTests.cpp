@@ -215,7 +215,7 @@ GAME356_TEST(FGAME356ExamplesOneTest, "GAME356.Examples.Rooms1To6")
 	P->Use(TEXT("Torch_LightsTheRest"), FVector(0, 0, 100));
 	for (int32 i = 1; i <= 4; ++i) { P->Lit(FString::Printf(TEXT("Torch_Linked%d"), i)); }
 
-	// 6. Spike traps
+	// 6. Traps
 	auto Remember = [P]() { P->Add(TEXT("note health"), [P]() { P->HealthBefore = P->Health()->CurrentHealth; return true; }); };
 	auto Unhurt = [P](const TCHAR* Name) { P->Check(Name, [P]() { return P->Health()->CurrentHealth == P->HealthBefore; }); };
 	Remember();
@@ -238,6 +238,18 @@ GAME356_TEST(FGAME356ExamplesOneTest, "GAME356.Examples.Rooms1To6")
 	P->Go(TEXT("Trap_Instant"));
 	P->AddWait(0.5);
 	Unhurt(TEXT("a disarmed trap is safe"));
+	P->Go(TEXT("Trap_Fire"), 250.0);
+	Remember();
+	P->Go(TEXT("Trap_Fire"));
+	P->Add(TEXT("the fire keeps hurting"), [P]() { return P->Health()->CurrentHealth <= P->HealthBefore - 12.0f; });
+	P->Go(TEXT("Trap_Fire"), 250.0);
+	Remember();
+	P->Add(TEXT("you still burn after stepping out"), [P]() { return P->Health()->CurrentHealth < P->HealthBefore; });
+	P->AddWait(3.0);
+	Remember();
+	P->AddWait(1.0);
+	Unhurt(TEXT("the burn ends"));
+	P->Check(TEXT("a burning player can still walk"), [P]() { return P->Player()->GetCharacterMovement()->MovementMode == MOVE_Walking; });
 
 	Play(S);
 	return true;

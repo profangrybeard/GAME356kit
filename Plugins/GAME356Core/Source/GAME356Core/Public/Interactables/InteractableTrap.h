@@ -7,6 +7,17 @@
 #include "Components/BoxComponent.h"
 #include "InteractableTrap.generated.h"
 
+/** How a trap hurts */
+UENUM(BlueprintType)
+enum class ETrapDamageMode : uint8
+{
+	/** Strikes, resets, and strikes again. Spikes, blades, darts. */
+	SingleHit UMETA(DisplayName = "Single Hit"),
+
+	/** Damage over time (DOT): keeps hurting, a little at a time. Fire, poison, acid. */
+	Continuous UMETA(DisplayName = "Continuous (Damage Over Time)")
+};
+
 /**
  * A trap that can be triggered by player proximity or interaction.
  * Supports damage, reset behavior, arming/disarming, and overlap detection.
@@ -15,7 +26,8 @@
  * and triggers automatically when a pawn enters it.
  *
  * Students: give spikes, blades or a crusher the component tag "Moving" and they strike by Fired
- * Offset when the trap fires, then go back when it resets or is armed again.
+ * Offset when the trap fires, then go back when it resets or is armed again. Give flames or gas the
+ * tag "LitOnly" and they show only while the trap is armed.
  */
 UCLASS(Blueprintable, ClassGroup=(GAME356))
 class GAME356CORE_API AInteractableTrap : public AInteractableBase
@@ -29,20 +41,35 @@ public:
 	// TRAP PROPERTIES
 	// ============================================
 
-	/** Damage dealt when trap triggers */
+	/** Single Hit strikes and resets. Continuous is damage over time: it hurts again every Damage Interval. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap")
+	ETrapDamageMode DamageMode = ETrapDamageMode::SingleHit;
+
+	/** Damage dealt by each hit. For damage per second in Continuous mode, divide this by Damage Interval. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap")
 	float Damage = 25.0f;
 
-	/** Seconds between being set off and firing. The trap hurts whoever is inside when it fires, so stepping out in time is safe. */
+	/** Continuous only: seconds between hits */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap", meta = (EditCondition = "DamageMode == ETrapDamageMode::Continuous", ClampMin = "0.1"))
+	float DamageInterval = 0.5f;
+
+	/** Continuous only: how many seconds it keeps hurting someone after they step out, like a burn or poison. 0 stops at once. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap", meta = (EditCondition = "DamageMode == ETrapDamageMode::Continuous", ClampMin = "0.0"))
+	float LingerTime = 0.0f;
+
+	/**
+	 * Seconds between being set off and firing. The trap hurts whoever is inside when it fires, so stepping
+	 * out in time is safe. In Continuous mode, how long someone can stand in it before it starts to hurt.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap")
 	float TriggerDelay = 0.0f;
 
-	/** If true, trap can reset and trigger again */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap")
+	/** If true, trap can reset and trigger again. Anyone still standing in it is hit again. (Single Hit only) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap", meta = (EditCondition = "DamageMode == ETrapDamageMode::SingleHit"))
 	bool bCanReset = true;
 
 	/** Time before trap resets (seconds) */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap", meta = (EditCondition = "bCanReset"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trap", meta = (EditCondition = "bCanReset && DamageMode == ETrapDamageMode::SingleHit"))
 	float ResetDelay = 3.0f;
 
 	/** Is the trap currently armed and ready to trigger? */
@@ -77,7 +104,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Trap")
 	void TriggerTrap(AActor* Victim);
 
-	/** Arm the trap (make it ready to trigger) */
+	/** Is this trap hurting someone right now? In Continuous mode that includes someone who left but is still burning. */
+	UFUNCTION(BlueprintPure, Category = "Trap")
+	bool IsHurting(const AActor* Victim) const;
+
+	/** Arm the trap (make it ready to trigger). Anyone already standing in it sets it off. */
 	UFUNCTION(BlueprintCallable, Category = "Trap")
 	void ArmTrap();
 
@@ -145,4 +176,35 @@ private:
 
 	UFUNCTION()
 	void ResetTrap();
+
+	FTimerHandle StrikeAgainTimerHandle;
+
+	/** Set off by someone who is already inside: they stayed put, so no overlap event will come */
+	void StrikeAgain();
+
+	/** Pawns standing in the trap that can still be hurt */
+	TArray<AActor*> FindPawnsInside() const;
+
+	void HurtVictim(AActor* Victim);
+
+	/** Someone a Continuous trap is hurting, or is about to */
+	struct FSufferer
+	{
+		/** Seconds until the next hit. Kept after they step out, so hopping in and out doesn't hurt faster. */
+		float NextHit = 0.0f;
+
+		/** Seconds the damage still lasts now that they're out */
+		float LingerLeft = 0.0f;
+
+		/** A Blueprint named them as the victim: hit them once even if they're not inside */
+		bool bOwedHit = false;
+
+		bool bWasHit = false;
+	};
+	TMap<TWeakObjectPtr<AActor>, FSufferer> Sufferers;
+
+	void UpdateContinuous(float DeltaTime);
+
+	/** Show the parts tagged "LitOnly" (flames, gas) only while the trap is armed */
+	void ShowArmedParts();
 };

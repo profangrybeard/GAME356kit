@@ -224,12 +224,15 @@ def room_torches(r):
 def room_trap(r):
     r.shell("Try it: these hurt! Disarm one at its post, then walk over it.\n\n"
             "Left: Damage 10, Trigger Delay 0. It strikes at once.\n"
-            "Right: Damage 10, Trigger Delay 1. Step off in time and it misses.\n\n"
-            "Both have Can Reset on, so they're ready again after 3 seconds.")
-    r.kit("BP_SpikeTrap", "Trap_Instant", 480, -170, damage=10.0)
-    r.kit("BP_SpikeTrap", "Trap_Delayed", 480, 230, damage=10.0, trigger_delay=1.0)
-    r.text("Instant", r.d - 12, -170, 180, 34.0)
-    r.text("1 Second Delay", r.d - 12, 230, 180, 34.0)
+            "Middle: Damage 10, Trigger Delay 1. Step off in time and it misses.\n"
+            "Both reset after 3 seconds, and hit again if you're still there.\n\n"
+            "Right: BP_FireTrap, damage over time. Damage Mode is Continuous, with Damage 4 every 0.5 seconds. "
+            "Linger Time is 2, so you burn for a while after you step out.")
+    for words, name, label, y, props in (("Instant", "BP_SpikeTrap", "Trap_Instant", -270, dict(damage=10.0)),
+                                         ("1 Second Delay", "BP_SpikeTrap", "Trap_Delayed", 40, dict(damage=10.0, trigger_delay=1.0)),
+                                         ("Over Time", "BP_FireTrap", "Trap_Fire", 350, {})):
+        r.kit(name, label, 480, y, **props)
+        r.text(words, r.d - 12, y, 180, 30.0)
 
 
 def room_volumes(r):
@@ -382,7 +385,7 @@ def room_encounter(r):
 
 
 SIDE = ((1, "Doors", room_doors), (2, "Locked Door", room_locked), (3, "Lever and Door", room_lever), (4, "Buttons", room_button),
-        (5, "Torches", room_torches), (6, "Spike Traps", room_trap), (7, "Trigger Volumes", room_volumes), (8, "Gates", room_gates),
+        (5, "Torches", room_torches), (6, "Traps", room_trap), (7, "Trigger Volumes", room_volumes), (8, "Gates", room_gates),
         (9, "In Order", room_order), (10, "Items", room_items), (11, "Notes", room_notes), (12, "Dialogue", room_dialogue))
 
 

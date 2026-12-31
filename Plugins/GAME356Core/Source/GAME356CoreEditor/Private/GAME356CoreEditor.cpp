@@ -94,6 +94,7 @@ void FGAME356CoreEditorModule::RegisterPlacementCategories()
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Button.BP_Button"),       S); S += 10;
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Torch.BP_Torch"),         S); S += 10;
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_SpikeTrap.BP_SpikeTrap"), S); S += 10;
+	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_FireTrap.BP_FireTrap"),   S); S += 10;
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Key.BP_Key"),             S); S += 10;
 	RegisterBlueprintItem(CategoryInteractables, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Note.BP_Note"),           S); S += 10;
 	RegisterClassItem(CategoryInteractables, AInteractableTriggerVolume::StaticClass(), S); S += 10;

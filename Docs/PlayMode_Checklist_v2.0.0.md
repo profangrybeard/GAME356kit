@@ -124,7 +124,10 @@ Use `BP_SpikeTrap`. Press **H** to read your health.
 | [ ] | B17 | Trigger Delay `4`. Step in, then disarm it at the post before it fires. | No damage. The prompt changes to "Arm". |
 | [ ] | B17 | Wait 10 seconds and step in again. | Nothing: it's still disarmed. |
 | [ ] | B17 | Trigger Delay `0`, Reset Delay `6`. Let it hit you, then disarm it before it resets. Wait 10 seconds and step in. | Nothing: the reset didn't arm it. |
-| [ ] | B18 | Trigger Delay `0`, Reset Delay `2`. Step in and stand still for 10 seconds. | **Decision:** you're hurt once, not every 2 seconds. Is that what you want? ____ |
+| [ ] | B18 | Trigger Delay `0`, Reset Delay `2`. Step in and stand still for 10 seconds. | The spikes go down and strike you again, about every 2.6 seconds. |
+| [ ] | DOT | Stand in a `BP_FireTrap`, then step out. | Small hits twice a second, then about 2 more seconds of burning. |
+| [ ] | DOT | Same trap. | **Question:** does the character stagger or jerk with each small hit? ____ |
+| [ ] | DOT | Disarm it at the post. | The flames go out, and walking on it is safe. |
 
 ## Station 5: Lights
 
@@ -173,7 +176,6 @@ Use `BP_SpikeTrap`. Press **H** to read your health.
 ## What I need back
 
 - Any row that didn't match, with what happened instead.
-- Your B18 decision.
 - Answers to the questions: B10, B13, C2, C3, B23, the sizes question in station 0 and the three questions in station 0b.
 
 Don't commit the test level. It's only for this check.

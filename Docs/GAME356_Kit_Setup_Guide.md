@@ -6,8 +6,8 @@ This guide walks you through downloading, setting up, and using the GAME356 Kit 
 
 ## 1. Download and Extract
 
-1. Go to the GitHub repository (link provided on Blackboard)
-2. Click **Code → Download ZIP**
+1. Get the kit's ZIP file. Your professor may have posted it on your course site (Blackboard, at SCAD)
+2. Or, if you have access on GitHub, open the repository and click **Code → Download ZIP**
 3. Extract the ZIP to a location with a short path (e.g., `C:\GAME356\GAME356kit\`)
    - Avoid deep folder paths — Unreal has a 260-character path limit on Windows
 4. Open `GAME356_Kit.uproject` by double-clicking it
@@ -53,7 +53,7 @@ The kit provides ready-to-use interactable Blueprints in `_Kit/Blueprints/`.
 ### Basic Workflow
 
 1. Open the **Place Actors** panel (Window, then Place Actors) and pick **GAME356: Interactables**. The same Blueprints are in `_Kit/Blueprints/` in the Content Browser
-2. Drag one into your level: a door, `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key` or `BP_Note`. `BP_Gem` and `BP_TalkingNPC` are under **GAME356: Quest, Dialogue & Inventory**
+2. Drag one into your level: a door, `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_FireTrap`, `BP_Key` or `BP_Note`. `BP_Gem` and `BP_TalkingNPC` are under **GAME356: Quest, Dialogue & Inventory**
 3. Select it and configure in the **Details** panel
 4. To link interactables (e.g., lever opens door):
    - Select the lever
@@ -84,7 +84,7 @@ The quickest way to use your own art:
 | Tag | Use it on | What happens |
 |---|---|---|
 | `Moving` | A lever's handle, a button's cap, a trap's spikes | The part moves by itself. Where you place it is its resting position |
-| `LitOnly` | A flame or glowing bulb on a light | The part shows only while the light is on |
+| `LitOnly` | A flame or glowing bulb on a light, or flames on a trap | The part shows only while the light is on, or the trap is armed |
 
 To start from nothing, make a **Blueprint Class** from a plugin class such as `InteractableLever`, then add meshes and tags the same way. The mesh needs collision that blocks **Visibility**, or the player can't aim at it.
 
@@ -252,7 +252,7 @@ When a new version is released:
 
 1. **Back up:** copy your `Content/_StudentWork/` folder to your Desktop
 2. **Keep the old project:** rename its folder, for example to `GAME356kit_old`
-3. **Download** the new ZIP from GitHub and extract it to the same location
+3. **Download** the new ZIP and extract it to the same location
 4. **Restore:** copy `_StudentWork/` into the new `Content/` folder
 5. **Open** the project and check your levels before you delete the old one
 

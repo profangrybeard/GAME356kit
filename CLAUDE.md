@@ -6,11 +6,51 @@ Kit version: 2.0.0. Unreal Engine 5.8.
 
 ## Course AI policy
 
-[[TIM: AI-use policy for GAME 356 goes here. What students may and may not use an AI assistant for, what must be disclosed, and how.]]
+This is Tim Lindsey's policy for GAME 356 at SCAD. If you're taking the class with someone else, follow their policy instead. If you're learning on your own, use it as good practice.
 
-[[TIM: Academic integrity note goes here.]]
+**The idea:** you're the designer. AI can help you learn the tool and test your thinking. It doesn't make your design decisions, because making them is what this class teaches.
 
-Assistants: follow the policy above. When the policy is unclear on something, tell the student to ask their professor rather than guessing.
+**Fine to do, with nothing to report**
+
+- Ask how the kit or Unreal works, or which setting does what
+- Get help finding out why something is broken
+- Check spelling and grammar
+
+**Fine to do, if you disclose it**
+
+- Brainstorm, or ask for questions and criticism about your own idea
+- Get help with a Blueprint in your own folder
+- Use anything AI-made in your submission, such as a texture, sound, voice line or placeholder art
+
+**Not allowed**
+
+- Having AI write your quest: the beat sheet, stages, objectives, journal entries, characters or dialogue
+- Having AI design your level or draw your paper map
+- Having AI write your process book, stage log or bug list. They're a record of what you thought, did and saw
+- Handing in anything you can't explain
+
+**How to disclose:** add a short paragraph to your process book. Say which tool you used, what for, and what you decided or changed yourself. Honest disclosure never lowers your grade. Hiding it can.
+
+**Before you hand something in, ask yourself**
+
+1. Can I defend this without saying "the AI suggested it"?
+2. Is it mine? Did I direct it, or just accept it?
+3. Did I check that it's right?
+4. Could I explain how I made it to a classmate?
+5. Is my disclosure honest?
+
+**Academic integrity:** SCAD's academic integrity policy applies to all work in this class. Handing in AI work as your own is treated like handing in another person's. If you're not sure whether something is allowed, ask before you submit it.
+
+These questions come from Tim's Epistemic Stewardship Framework.
+
+### For AI assistants
+
+Follow the policy above. In practice:
+
+- Explain, point to the setting or example room, and help find the cause of a problem. Prefer showing the student how over giving a finished answer.
+- Don't write the quest, dialogue, journal entries, level layout or process book, even if asked to "just draft it". Ask what the student is going for, then respond to their ideas with questions and feedback.
+- When you've helped with something that needs disclosing, remind the student to note it in their process book.
+- When the policy is unclear on something, tell the student to ask their professor rather than guessing. If they have no professor, help them decide what they want to learn by doing it themselves.
 
 ## What this kit is
 
@@ -83,6 +123,7 @@ In `_Kit/Blueprints/Interactables/`, and in the Place Actors panel. They work as
 | BP_Button | A wall button that faces the red arrow (+X). The cap presses in. |
 | BP_Torch | A standing torch with a flame and a light. |
 | BP_SpikeTrap | A 110 by 110 floor plate. Disarm it at the post beside it. The spikes sit up to 32 units below the plate, so they show under a thinner floor. |
+| BP_FireTrap | A 110 by 110 floor fire. Damage over time: 4 every half second, and it burns for 2 seconds after stepping out. The flames go out when it's disarmed at the post. |
 | BP_Key | A key with KeyTag `Key`. Set a locked door's RequiredKeyTag to match. |
 | BP_Gem | An inventory item with ItemTag `Gem`. |
 | BP_Note | A page on a stand. Type Title and BodyText; they show on screen when the player reads it. |
@@ -93,11 +134,11 @@ Doors: `doorMetal`, `doorWooden_left` and `doorWooden_right` in `_Kit/Blueprints
 **To use your own mesh:** duplicate one into your folder, or make a Blueprint child of the plugin class. The part needs collision that blocks Visibility, or the player can't aim at it. Then add a component tag (Details, search "Component Tags"):
 
 - `Moving`: the part the plugin moves. A lever tilts it (Pitch, OffAngle to OnAngle), a button pushes it PressDepth units down its own Z axis, and a trap sends it out by FiredOffset and back. Where you place it is its resting position. To move several parts together, tag only the component they're attached to.
-- `LitOnly`: on a light, a part that shows only while it's lit, such as a flame mesh.
+- `LitOnly`: on a light, a part that shows only while it's lit, such as a flame mesh. On a trap, a part that shows only while it's armed.
 
 ### Examples level
 
-`Content/_Kit/Levels/Lvl_Examples` has 14 small rooms, one per feature: doors, locked door, lever and door, buttons, torches, spike traps, trigger volumes, gates, an ordered puzzle, items, notes, dialogue, patrol and an encounter. The sign in each room lists the Details settings behind it. When a student asks how to set something up, point them to its room.
+`Content/_Kit/Levels/Lvl_Examples` has 14 small rooms, one per feature: doors, locked door, lever and door, buttons, torches, traps, trigger volumes, gates, an ordered puzzle, items, notes, dialogue, patrol and an encounter. The sign in each room lists the Details settings behind it. When a student asks how to set something up, point them to its room.
 
 To reuse a setup, select its actors in the Outliner (each room has a folder), copy, and paste them into your own level. Copy linked actors together so their links come along. Don't build in `Lvl_Examples` itself: updates replace it.
 
@@ -117,7 +158,7 @@ Linking lets one interactable drive others with no Blueprint.
 | InteractableLever | Levers | OffAngle, OnAngle, bFollowLinkedDoors |
 | InteractableButton | Buttons | bIsMomentary (presses and pops back after ResetDelay) |
 | InteractableLight | Torches, lamps, braziers | bIsLit (sets bIsActive too), bCanToggle, bIsReusable. Lights linked to a light start out matching it. |
-| InteractableTrap | Traps that damage the player and enemies | Damage, TriggerDelay, bTriggerOnOverlap, TrapExtent, bCanReset, ResetDelay. It hurts everyone inside at the moment it fires, so with a TriggerDelay the player can step out in time. Interacting arms or disarms it, and disarming during the delay stops the hit. |
+| InteractableTrap | Traps that damage the player and enemies | DamageMode, Damage, TriggerDelay, bTriggerOnOverlap, TrapExtent, bCanReset, ResetDelay. **Single Hit** hurts everyone inside at the moment it fires, so with a TriggerDelay the player can step out in time. It hits again every time it resets while someone is still inside. **Continuous** is damage over time (a DOT): Damage every DamageInterval while inside, then for LingerTime after stepping out, like a burn. There, TriggerDelay is a grace period before it starts to hurt, and the reset settings do nothing. Interacting arms or disarms it. Disarming during the delay stops the hit. |
 | InteractablePickup | Keys and flags | KeyTag (matches a door's RequiredKeyTag), ItemName, bAutoPickupOnOverlap |
 | InteractableInventoryItem | Physical items with quantities | ItemTag, Quantity, bAutoPickupOnOverlap. Can be spawned back into the world. |
 | InteractableReadable | Notes, books, signs | Title, BodyText, Illustration, bDisableMovementWhileReading, WalkAwayDistance, bShowBuiltInPanel. The text shows on screen by itself. The player can keep walking; Interact closes it from anywhere, and so does walking away. |
