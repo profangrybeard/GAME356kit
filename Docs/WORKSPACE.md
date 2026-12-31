@@ -150,7 +150,7 @@ All building is done with modular tile pieces. Spaces must align to the kit's gr
 - [ ] Check enemy and trap damage. The player now takes half as much as before (B23)
 - [ ] Fill in the two AI policy placeholders in `CLAUDE.md`
 - [ ] Remove or rename the `_test` Blueprints in `_Kit/Blueprints/`
-- [ ] Bump the plugin's version number and rebuild. The docs already say 1.8.0
+- [x] Bump the plugin's version number and rebuild
 - [ ] Move the release to the repo students download from, and tag it
 
 ---

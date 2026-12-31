@@ -1,7 +1,7 @@
 {
 	"FileVersion": 3,
-	"Version": 170,
-	"VersionName": "1.7.0",
+	"Version": 180,
+	"VersionName": "1.8.0",
 	"FriendlyName": "GAME356 Core",
 	"Description": "Core gameplay classes for the SCAD GAME 356 kit: interactables, encounters, combat AI, dialogue, inventory",
 	"Category": "SCAD",

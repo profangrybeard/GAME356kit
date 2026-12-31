@@ -220,7 +220,7 @@ A PIE checklist per gallery room (expected vs actual). Tim runs it, or Claude dr
 ### Phase 5: docs
 Bring CLAUDE.md, the Setup Guide, the Integration Guide and the README in line with what actually works. Archive or refresh WORKSPACE.md. Release notes for 1.8.0.
 
-**Done** (1.8.0), apart from the version number in the plugin and the items under "Left to Do" in `WORKSPACE.md`.
+**Done** (1.8.0), apart from the open items under "Left to Do" in `WORKSPACE.md`.
 
 **Updating a level built with the dungeon tiles** was tested in a throwaway copy of the 1.8.0 project, using the old `Tileset_Warehouse`. Without the old files, 24 of its 28 mesh components were empty. Copying back `MedievalDungeon` alone changed nothing, because that level uses the 12 meshes that sat in `LevelPrototyping/Meshes`. With both copied back, only the three kit doors' `Door` components were empty, and those are meant to be: their panel is now a separate mesh.
 
