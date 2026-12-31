@@ -61,18 +61,4 @@ statue.set_editor_property("override_materials", [])
 statue.set_editor_property("relative_scale3d", unreal.Vector(0.8, 0.8, 2.0))
 finish(bp, path)
 
-# Torch test asset -> prototype cylinder; drop the Infuse particle and light function.
-path = "/Game/_Kit/Blueprints/Interactables/lightBase_test"
-bp = unreal.load_asset(path)
-comps = handles_by_name(bp)
-mesh = comps["StaticMesh"][1]
-mesh.set_editor_property("static_mesh", CYL)
-mesh.set_editor_property("override_materials", [])
-mesh.set_editor_property("relative_location", unreal.Vector(0.0, 0.0, -35.0))
-mesh.set_editor_property("relative_scale3d", unreal.Vector(0.12, 0.12, 0.7))
-comps["ParticleSystem"][1].set_editor_property("template", None)
-comps["PointLight"][1].set_editor_property("light_function_material", None)
-comps["PointLight"][1].set_editor_property("relative_location", unreal.Vector(0.0, 0.0, 45.0))
-finish(bp, path)
-
 unreal.log("G356 FIX DONE")

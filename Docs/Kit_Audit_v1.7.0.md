@@ -95,7 +95,7 @@ Review follow-up (2026-12-28): the "door treats on as open" logic sat in the doo
 - `Docs/WORKSPACE.md` still says UE 5.6, kit version 1.6.0, and has old dates and course details. It also describes `AEnemyCharacterBase` as Abstract, which it isn't. **Done** (1.8.0): now maintainer notes. Its copy of the class reference was removed in favor of `CLAUDE.md` and the headers.
 - `INTEGRATION_GUIDE.md` is headed v1.4.0. **Done** (1.8.0). It also told students to build enemies inside `_Kit` and to accept rebuild prompts; both corrected.
 - The "Forward (Fixed)" and "Backward (Fixed)" door options say local Y in their comments, but the code uses the actor's forward (X) vector.
-- `_test` assets ship in `_Kit`.
+- `_test` assets ship in `_Kit`. **Done** (1.8.0): removed `lightBase_test` (replaced by `BP_Torch`), `InteractableBase_test` (empty; `InteractableBase_Prop` is now built on the plugin class directly) and its redirector `Interactable_test`. `DoorBase_test` is a redirector to `DoorBase` and stays, so old levels keep their doors.
 - `Content/__ExternalActors__` and `__ExternalObjects__` exist at the Content root (One File Per Actor data). Check they belong to `_Kit` maps only.
 - Two parallel combat systems (template StateTree enemy vs plugin enemy) will confuse students. Pick one to teach and label the other.
 

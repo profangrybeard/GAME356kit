@@ -19,6 +19,8 @@ Follow `UPDATE_INSTRUCTIONS.txt`. These changes can affect a level you've alread
 |---|---|---|
 | Medieval Dungeon tiles | They're no longer in the kit, so walls and floors go missing | Copy two folders from your old project. The steps are in `UPDATE_INSTRUCTIONS.txt` |
 | MoCap Online or walk cycle animations | No longer in the kit | Add the MoCap Online pack from your own Fab library. Replace the walk cycle set: its source and license were never confirmed |
+| `lightBase_test` | It was removed, so those lights disappear | Place `BP_Torch` where each one was, set Is Lit, and link it again |
+| A Blueprint made from `InteractableBase_test` | That empty Blueprint was removed | Before you update, open yours and use File, Reparent Blueprint to change its parent to InteractableBase |
 | Kit doors | They work the same, but have plain prototype panels instead of dungeon doors | Nothing, or duplicate one and swap its mesh |
 | Fights or traps | Each hit used to cost the player double. Now it counts once, so the player survives twice as many hits | Play your fights again. Raise the damage if they're too easy |
 | Doors linked to a lever, gate, button or dialogue choice | The door now opens when the link turns on, even if it's locked | To make a locked door still need its key, tick Propagate Interaction to Linked on the lever |

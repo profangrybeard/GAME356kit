@@ -8,8 +8,7 @@ BPS = [
     "/Game/_Kit/Blueprints/Doors/doorWooden_left",
     "/Game/_Kit/Blueprints/Doors/doorWooden_right",
     "/Game/_Kit/Blueprints/Interactables/InteractableBase_Prop",
-    "/Game/_Kit/Blueprints/Interactables/InteractableBase_test",
-    "/Game/_Kit/Blueprints/Interactables/lightBase_test",
+    "/Game/_Kit/Blueprints/Interactables/BP_Torch",
     "/Game/_Kit/LevelPrototyping/Interactable/Door/BP_DoorFrame",
 ]
 EXTRA_MESHES = [

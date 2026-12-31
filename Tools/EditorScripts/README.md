@@ -15,7 +15,7 @@ Run headless, with the editor closed:
 | `build_interactable_bps.py` | Builds the ready-made interactables (`BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key`, `BP_Gem`, `BP_Note`, `BP_TalkingNPC`) and their materials. Safe to re-run: it rebuilds them in place, replacing any hand edits to their components. |
 | `build_examples_level.py` | Builds `/Game/_Kit/Levels/Lvl_Examples`. **Replaces the whole level, so hand edits to it are lost: change the script instead.** It needs a running editor for the NavMesh; see below. |
 | `import_epic_crouch.py` | One-time 1.8.0 fix, safe to re-run. Run with `-EnablePlugins=PythonScriptPlugin,MoverExamples`. Imports Epic's Manny crouch anims from the MoverExamples engine plugin onto the kit skeleton, builds `BS_Crouch`, and rebinds the crouch state in `ABP_Manny_Combat`. |
-| `fix_licensed_refs.py` | One-time 1.8.0 fix, safe to re-run. Swaps the Medieval Dungeon meshes in the kit door, prop and torch Blueprints for Epic prototype meshes. |
+| `fix_licensed_refs.py` | One-time 1.8.0 fix, safe to re-run. Swaps the Medieval Dungeon meshes in the kit door and prop Blueprints for Epic prototype meshes. |
 
 To build the examples level (about half a minute; look for `nav=True saved=True`):
 

@@ -149,7 +149,7 @@ All building is done with modular tile pieces. Spaces must align to the kit's gr
 - [ ] Decide whether standing in a trap should keep hurting the player (B18 in the audit)
 - [ ] Check enemy and trap damage. The player now takes half as much as before (B23)
 - [ ] Fill in the two AI policy placeholders in `CLAUDE.md`
-- [ ] Remove or rename the `_test` Blueprints in `_Kit/Blueprints/`
+- [x] Remove the `_test` Blueprints in `_Kit/Blueprints/`. `DoorBase_test` stays: it's a redirector that sends old levels to `DoorBase`
 - [x] Bump the plugin's version number and rebuild
 - [ ] Move the release to the repo students download from, and tag it
 
