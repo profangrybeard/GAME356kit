@@ -1,36 +1,67 @@
 GAME356 Kit - Update Instructions
 ==================================
 
-When your instructor releases an update:
+Close Unreal first. Then:
 
-1. BACKUP your work:
-   - Copy the entire "Content/_StudentWork" folder to your Desktop
+1. BACK UP your work
+   Copy the whole "Content/_StudentWork" folder to your Desktop.
 
-2. DELETE the old project:
-   - Delete the entire GAME356kit folder
+2. KEEP the old project
+   Rename the old kit folder, for example to GAME356kit_old.
+   Don't delete it until step 6.
 
-3. DOWNLOAD the new version:
-   - Download the new ZIP from the provided link
-   - Extract to the same location
+3. DOWNLOAD the new version
+   Get the new ZIP from the link you were given, and extract it to the
+   same place the old one was.
 
-4. RESTORE your work:
-   - Copy your "_StudentWork" folder back into "Content/_StudentWork"
+4. RESTORE your work
+   Copy your "_StudentWork" folder into the new "Content" folder.
 
-5. REOPEN the project in Unreal Engine
+5. UPDATING FROM 1.7.0 OR EARLIER?
+   Read the next section before you open the project.
+
+6. OPEN the project and check your levels
+   When everything looks right, you can delete the old project.
+
+
+LEVELS THAT USE THE DUNGEON TILES (1.7.0 or earlier)
+====================================================
+From 1.8.0 the kit doesn't include the Medieval Dungeon tiles. Levels
+built with them will have missing walls and floors until you put the
+tiles back.
+
+First, add Medieval Dungeon to your own Fab library. It's free. The link
+is in ASSETS.md. You need it there to be allowed to use the tiles.
+
+Then, with Unreal closed, copy these from the OLD project to the same
+place in the NEW one:
+
+   a. The folder  Content/_Kit/MedievalDungeon
+   b. The files in  Content/_Kit/LevelPrototyping/Meshes
+      If Windows says some files already exist, choose
+      "Skip these files".
+
+Do both. Some tiles are in the second folder.
+
+Don't add the pack from Fab to fix an old level. Fab puts it in a
+different folder, so your level won't find it.
+
+Do this again each time you update the kit, because updates replace _Kit.
 
 
 IMPORTANT RULES
 ===============
 - ALL your work must go in: Content/_StudentWork/
 - Do NOT modify anything in: Content/_Core/, Content/_Kit/, or Plugins/
-- If you modify instructor files, updates will overwrite your changes
+  (Putting the dungeon tiles back, above, is the one exception.)
+- If you change kit files, updates will overwrite your changes
 
 
 FOLDER STRUCTURE
 ================
 Content/
-  _Core/        <- DO NOT TOUCH (instructor files)
-  _Kit/         <- DO NOT TOUCH (instructor examples)
+  _Core/        <- DO NOT TOUCH (kit files)
+  _Kit/         <- DO NOT TOUCH (kit files)
   _StudentWork/ <- YOUR WORK GOES HERE
 Plugins/
   GAME356Core/  <- DO NOT TOUCH (C++ plugin)

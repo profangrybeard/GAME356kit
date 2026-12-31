@@ -106,6 +106,8 @@ Enemies use NavMesh pathfinding. You must place a NavMeshBoundsVolume:
 
 ### Creating an Enemy
 
+The quickest way is to place `BP_Enemy_Melee` from **GAME356: Combat**. To make your own:
+
 1. In your folder, create a new Blueprint based on **EnemyCharacterBase**
 2. Add a Skeletal Mesh (or Static Mesh for blockout)
 3. Configure in Details:
@@ -131,8 +133,8 @@ Enemies use NavMesh pathfinding. You must place a NavMeshBoundsVolume:
    - **TriggerExtent** — size of the trigger volume
 3. Click **Add**, choose **Scene Component** and position it where an enemy should appear. Leave **SpawnPoints** empty
 4. To lock doors during combat: add doors to **LinkedInteractables**
-   - Doors will lock when the encounter starts
-   - Doors will unlock when all enemies are killed
+   - **Seal Linked Doors** (on by default) closes and bars them when the encounter starts. When every enemy is gone, each door goes back to its own lock setting
+   - Turn on **Open Linked Doors On Clear** if the doors should also open at the end
 
 ---
 
@@ -246,14 +248,13 @@ On the player's InventoryComponent:
 
 When a new version is released:
 
-1. **BACKUP:** Copy your `Content/_StudentWork/` folder to your Desktop
-2. **DELETE:** Remove the old `GAME356kit` folder
-3. **DOWNLOAD:** Get the new ZIP from GitHub
-4. **EXTRACT:** To the same location
-5. **RESTORE:** Copy `_StudentWork/` back into `Content/_StudentWork/`
-6. **REOPEN:** Launch the .uproject file
+1. **Back up:** copy your `Content/_StudentWork/` folder to your Desktop
+2. **Keep the old project:** rename its folder, for example to `GAME356kit_old`
+3. **Download** the new ZIP from GitHub and extract it to the same location
+4. **Restore:** copy `_StudentWork/` into the new `Content/` folder
+5. **Open** the project and check your levels before you delete the old one
 
-See `UPDATE_INSTRUCTIONS.txt` for more details.
+**Does your level use the dungeon tiles from 1.7.0 or earlier?** They aren't in the kit any more, so you need to copy them across as well. The steps are in `UPDATE_INSTRUCTIONS.txt`.
 
 ---
 
@@ -264,6 +265,7 @@ See `UPDATE_INSTRUCTIONS.txt` for more details.
 | No interaction prompt appears | Make sure your level uses **BP_GAME356_GameMode** in World Settings |
 | Enemies don't move | Place a **NavMeshBoundsVolume** covering your level and press P to verify |
 | Enemies walk through walls | NavMesh may be generating through thin walls — increase wall thickness or adjust NavMesh settings |
+| Walls and floors missing after an update | Your level uses the dungeon tiles. See `UPDATE_INSTRUCTIONS.txt` |
 | Path too long error | Move your project closer to the drive root (e.g., `C:\GAME356\`) |
 | Blueprint can't find C++ classes | Close and reopen the project — the plugin needs to load first |
 | Door doesn't respond to lever | Check that the door is in the lever's **LinkedInteractables** array |
@@ -271,3 +273,19 @@ See `UPDATE_INSTRUCTIONS.txt` for more details.
 | Item collects but HasItem returns false | The **ItemTag** must match exactly — check spelling and capitalization |
 | SpawnItem returns None | The item's **ItemClass** may not be set — make sure the item was originally collected from an InteractableInventoryItem Blueprint (not added manually via AddItem without a class) |
 | Same item doesn't stack | Both items must use the exact same **ItemTag** string to stack |
+
+---
+
+## 9. Adding Art from Fab
+
+The kit doesn't include any art packs, and nothing in it needs one. You can block out a level with the shapes in `_Kit/LevelPrototyping/` and bring in art later.
+
+To use a pack such as Medieval Dungeon (free, by Infuse Studio, linked in `ASSETS.md`):
+
+1. Add the pack to your own Fab library
+2. Add it to your project from Fab. It goes into its own folder in `Content/`
+3. Use its meshes in your levels. Keep the levels and Blueprints you make in `_StudentWork/Lastname_F/`
+
+**Before a kit update,** copy that pack's folder along with `_StudentWork`, and put both back in the same place in the new `Content/` folder. If you skip it, your level opens with those meshes missing.
+
+To use a pack's mesh as a working lever, door or torch, duplicate the kit Blueprint and swap the mesh. See **Creating Custom Interactables** in section 4.

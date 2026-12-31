@@ -1,15 +1,16 @@
-# Combat & Dialogue System — Editor Setup Guide
-# GAME356Kit v1.4.0
+# Combat and Dialogue Guide
 
-The C++ framework is compiled and ready. This guide covers the **editor-side setup** — Blueprints, NavMesh, and level configuration that can't be done in code.
+For GAME356 Kit 1.8.0. How to set up enemies, patrols, encounters and conversations in your level.
+
+To see each one working first, open `_Kit/Levels/Lvl_Examples`: room 12 is dialogue, 13 is patrols and 14 is an encounter.
 
 ---
 
 ## Prerequisites
 
 - GAME356Kit project opens in UE 5.8 without errors
-- Plugin DLL is up to date (if you see compile prompts, say Yes)
-- You can see GAME356 classes in the Blueprint class picker (EnemyCharacterBase, InteractableDialogue, etc.)
+- Unreal doesn't ask to rebuild modules. If it does, you have the wrong engine version: choose No and check with your professor
+- The Place Actors panel shows the three **GAME356** categories
 
 ---
 
@@ -22,26 +23,28 @@ Enemies use NavMesh pathfinding. Without this, they stand still.
 3. **Verify** — Press **P** in the viewport to toggle NavMesh visualization. Green = walkable.
 4. If NavMesh doesn't appear, check that your floor meshes have collision
 
-> **Common issue:** NavMesh only generates on surfaces with collision. Modular dungeon tiles should work out of the box. If using BSP or landscape, verify collision is enabled.
+> **Common issue:** NavMesh only generates on surfaces with collision. If part of your floor stays uncovered, check that its mesh has collision.
 
 ---
 
 ## 2. Create Enemy Blueprints
 
-All enemy Blueprints go in `Content/_Kit/Variant_Combat/Blueprints/AI/BOTS/`.
+The kit has one ready to use: place `BP_Enemy_Melee` from **GAME356: Combat**. To change its numbers for every copy, or to use your own mesh, make your own.
 
-### BP_Enemy_Melee (Minimum Viable Enemy)
+### Make Your Own Enemy
+
+Keep it in `Content/_StudentWork/Lastname_F/`. The quickest way is to duplicate `BP_Enemy_Melee` into your folder. To start from nothing:
 
 1. **Right-click** in Content Browser → Blueprint Class → search "EnemyCharacterBase" → Select
-2. Name it `BP_Enemy_Melee`
+2. Name it, for example `BP_MyEnemy`
 3. **Open it** and configure in the Details panel:
 
 **Mesh Setup:**
-- Select the Mesh component → assign a Skeletal Mesh (use the mannequin or Medieval Dungeon character if available)
+- Select the Mesh component → assign a Skeletal Mesh (the mannequins are in `_Kit/Characters/Mannequins/Meshes/`)
 - Assign an Animation Blueprint if you have one, or set an idle animation
 
 **Combat Properties (Details panel):**
-- `Melee Damage`: 20 (default)
+- `Melee Damage`: 10 (default)
 - `Attack Range`: 150 (default)
 - `Attack Cooldown`: 2.0 (default)
 - `Attack Montage`: Leave blank for now (uses timer-based attack)
@@ -52,8 +55,8 @@ All enemy Blueprints go in `Content/_Kit/Variant_Combat/Blueprints/AI/BOTS/`.
 
 **Health (expand HealthComp):**
 - `Max Health`: 100 (default)
-- `Destroy On Death`: true (removes corpse after delay)
-- `Destroy Delay`: 5.0
+- `Destroy On Death`: turn on to remove the body after a delay
+- `Destroy Delay`: how long the body stays, in seconds
 
 4. **Compile and Save**
 
@@ -62,9 +65,11 @@ All enemy Blueprints go in `Content/_Kit/Variant_Combat/Blueprints/AI/BOTS/`.
 Create additional BP children of EnemyCharacterBase with different stat configurations:
 - **BP_Enemy_Heavy** — High health (200), slow (Chase 250), high damage (40)
 - **BP_Enemy_Fast** — Low health (50), fast (Chase 600), low damage (10)
-- **BP_Enemy_Sentinel** — No patrol path, high sight range (2500), guards a position
+- **BP_Enemy_Sentinel** — No patrol path, guards a position
 
 These are just stat variations — same base class, different numbers in Details.
+
+**Sight** isn't set on the enemy. To change it, make a Blueprint child of `EnemyAIControllerBase` in your folder, set `Sight Range`, `Lose Sight Range` and `Peripheral Vision Angle` there, then pick it as the **AI Controller Class** in your enemy Blueprint.
 
 ---
 
@@ -94,46 +99,30 @@ EncounterTrigger is the "arena lock" system: player enters → enemies spawn →
    - `Activate On Overlap`: true (starts when player enters)
    - `Trigger Extent`: Half-size of the trigger box (scale in viewport is easier)
 3. **Add spawn points**: Add child Scene Components and drag them to where enemies should appear
-4. **Link to doors**: In the `Linked Interactables` array, add any doors that should lock during combat
-   - `Activate Linked On Start`: true (locks doors when encounter starts)
-   - `Deactivate Linked On Clear`: true (unlocks doors when all enemies dead)
+4. **Link to doors**: add any doors that should shut during the fight to `Linked Interactables`
 
-### How Linking Works
+### What Linked Doors Do
 
-- Encounter starts → `SetActive(true)` → linked doors receive `OnLinkedStateChanged(true)` → doors lock
-- All enemies killed → `SetActive(false)` → linked doors receive `OnLinkedStateChanged(false)` → doors unlock
+| Setting | Default | Effect |
+|---|---|---|
+| `Seal Linked Doors` | On | Doors close and are barred when the encounter starts. When it's cleared, each goes back to its own lock setting |
+| `Open Linked Doors On Clear` | Off | Doors also open when the encounter is cleared |
 
-This uses the same InteractableBase linking system as levers and buttons.
+A door won't close on someone standing in the doorway. It waits until they move.
+
+Other linked things, such as torches and traps, turn on when the encounter starts (`Activate Linked On Start`) and off when it's cleared (`Deactivate Linked On Clear`).
+
+An enemy that falls out of the level or is destroyed counts as defeated, so the player isn't left locked in.
 
 ---
 
-## 5. Player Character Integration
+## 5. Player Character
 
-The player needs to be able to take and deal damage.
+The kit's player is ready for combat. It has health, takes damage from enemies and traps, and its attacks hurt `BP_Enemy_Melee` and other enemies based on EnemyCharacterBase. There's nothing to wire up as long as your level uses `BP_GAME356_GameMode`.
 
-### Add HealthComponent to Player
+If you make your own character, base it on `PlayerCharacterBase`. It adds the Health, Key Inventory and Inventory components for you, and sends damage to its Health component by itself.
 
-1. Open your **player character Blueprint** (in `_Core/ThirdPerson/` or your custom one)
-2. **Add Component** → search "HealthComponent" → add it
-3. Configure `Max Health` in Details (default 100)
-
-### Player Receives Damage
-
-The enemy's `DealMeleeDamage()` calls `UGameplayStatics::ApplyDamage()`. The player character needs to handle this:
-
-1. In the player BP, override **Event Any Damage** (or **TakeDamage** in C++)
-2. Route the damage to the player's HealthComponent: `HealthComp→ApplyDamage(Damage, DamageCauser)`
-3. Optionally bind to `OnDeath` to trigger game over
-
-### Player Deals Damage (Melee)
-
-Wire a melee attack input to call `UGameplayStatics::ApplyDamage()` on hit actors:
-
-1. On attack input → sphere trace or overlap check in front of player
-2. For each hit actor → `Apply Damage` node (amount, causer = self)
-3. Enemies automatically route damage through their `TakeDamage()` override
-
-> **Note:** InteractableTrap also uses `ApplyDamage()` — so traps can damage both enemies and the player if both have HealthComponents.
+**Making your own attack or trap:** use Unreal's **Apply Damage** node on the actor you hit. Enemies and the player both respond to it.
 
 ---
 
@@ -173,7 +162,7 @@ To build your own UI instead:
 ### Flags and KeyInventoryComponent
 
 Dialogue flags use the same `KeyInventoryComponent` as door keys:
-- Ensure the **player character has a KeyInventoryComponent** (should already have one for door keys)
+- The kit's player character already has one
 - A choice with `Flag To Set = "HasMetGuard"` calls `AddKey("HasMetGuard")`
 - A choice with `Required Flag = "HasMetGuard"` checks `HasKey("HasMetGuard")`
 - This means a dialogue choice can grant a key that opens a locked door — same system
@@ -184,7 +173,7 @@ Dialogue flags use the same `KeyInventoryComponent` as door keys:
 
 | What | Where | Notes |
 |------|-------|-------|
-| Enemy Blueprints | `_Kit/Variant_Combat/Blueprints/AI/BOTS/` | BP children of EnemyCharacterBase |
+| Your enemy Blueprints | `_StudentWork/Lastname_F/` | BP children of EnemyCharacterBase, or copies of BP_Enemy_Melee |
 | PatrolPath actors | In your level | Assign to enemy's PatrolPath property |
 | NavMeshBoundsVolume | In your level | Must cover all walkable areas |
 | EncounterTrigger | In your level | Link to doors for arena encounters |
@@ -205,7 +194,7 @@ Dialogue flags use the same `KeyInventoryComponent` as door keys:
 | Enemy walks through walls | NavMesh includes walls | Verify NavMesh only covers floor surfaces |
 | Enemy ignores player | Perception not triggering | Check SightRange (default 1500), ensure player is a Pawn |
 | EncounterTrigger doesn't fire | Overlap not set | Verify bActivateOnOverlap = true, check TriggerExtent size |
-| Doors don't lock/unlock | Not linked | Add doors to EncounterTrigger's LinkedInteractables array |
+| Doors don't lock/unlock | Not linked, or Seal Linked Doors is off | Add doors to EncounterTrigger's LinkedInteractables array and check the setting |
 | Dialogue choices missing | Flag not set | Check RequiredFlag — player needs that flag in KeyInventoryComponent |
 | Player takes no damage | The character isn't based on PlayerCharacterBase | Use BP_CombatCharacter or a child of PlayerCharacterBase. Damage reaches its HealthComponent by itself |
 
@@ -215,3 +204,4 @@ Dialogue flags use the same `KeyInventoryComponent` as door keys:
 
 - **v1.3.0** — Combat AI system (EnemyCharacterBase, EnemyAIControllerBase, PatrolPath, EncounterTrigger, HealthComponent)
 - **v1.4.0** — Dialogue system (DialogueComponent, InteractableDialogue), AIControllerClass bugfix
+- **v1.8.0** — Encounters seal and release doors, notes and dialogue show on screen, ready-made Blueprints. See `Release_Notes_v1.8.0.md`

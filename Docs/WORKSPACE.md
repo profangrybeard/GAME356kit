@@ -1,8 +1,7 @@
-# CLAUDE.md — GAME356 Kit Project Context
+# GAME356 Kit: Maintainer Notes
 
-> This file is read automatically by Claude Code at the start of every session.
-> It provides full context so that any task can be picked up without a cold start.
-> Maintained by Tim Lindsey (profangrybeard) and updated as the project evolves.
+> Background for Tim Lindsey (profangrybeard) and for AI sessions working on the kit itself: the course, the teaching ideas behind the kit, and how to maintain it.
+> For how the kit's systems work, read `CLAUDE.md` in the repo root. It's the one to keep current, and the one students' assistants read.
 
 ---
 
@@ -21,412 +20,31 @@ Key colleagues referenced in course materials:
 
 ## What This Project Is
 
-An Unreal Engine 5.6 teaching kit for SCAD GAME 356 students. The kit provides:
-- A modular Medieval Dungeon tile set (Infuse Studio, via Fab)
-- A C++ plugin with interactable systems (doors, levers, buttons, lights, traps)
-- A third-person character with interaction support
-- A combat AI system with enemy characters, patrol paths, perception-driven AI, and encounter triggers
-- A dialogue system with configurable choices, flag-based gating, and interactable consequences
-- Example levels and blueprints
+An Unreal Engine 5.8 teaching kit for SCAD GAME 356 students. They build their levels in a protected folder (`_StudentWork/`) and receive kit updates without losing their work.
 
-Students download the kit, build their levels in a protected folder (`_StudentWork/`), and receive kit updates without losing their work.
+**Current version:** 1.8.0
 
-**Current Version:** 1.6.0
+The kit contains only Tim's work and Epic's Unreal Engine content. The Fab packs were removed in 1.8.0, and students add those themselves. Kit Blueprints must never depend on a Fab pack.
 
----
+## Where Things Are Described
 
-## Repository Structure
+| For | Read |
+|---|---|
+| How every system works, and its settings | `CLAUDE.md` |
+| Every property and function | The headers in `Plugins/GAME356Core/Source/GAME356Core/Public/` |
+| What changed in 1.8.0 | `Docs/Release_Notes_v1.8.0.md` |
+| Known issues, and why things were fixed the way they were | `Docs/Kit_Audit_v1.7.0.md` |
+| Building, testing, and the editor scripts | `Tools/EditorScripts/README.md` |
+| What's in the kit and who owns it | `ASSETS.md` |
+| How students update | `UPDATE_INSTRUCTIONS.txt` |
 
-```
-GAME356kit/
-├── Config/
-├── Content/
-│   ├── _Core/                          ← DO NOT MODIFY (GameMode, Input, ThirdPerson)
-│   │   ├── Blueprints/GameMode/
-│   │   │   └── BP_GAME356_GameMode     ← Required GameMode for all student levels
-│   │   ├── Input/
-│   │   └── ThirdPerson/
-│   ├── _Kit/                           ← DO NOT MODIFY (examples and assets)
-│   │   ├── Blueprints/
-│   │   │   ├── Doors/                  ← Example door blueprints
-│   │   │   └── Interactables/          ← Example interactable blueprints
-│   │   ├── Characters/Mannequins/
-│   │   ├── LevelPrototyping/
-│   │   ├── Levels/
-│   │   │   └── Tileset_Warehouse.umap  ← Working example level
-│   │   ├── MedievalDungeon/            ← Tile set (Infuse Studio)
-│   │   ├── UI/HUD/
-│   │   └── Variant_Combat/             ← Combat system (enemies, encounters, examples)
-│   └── _StudentWork/                   ← Student workspace (preserved across updates)
-├── Docs/                               ← Course documents (assignment briefs, guides)
-├── Plugins/
-│   └── GAME356Core/                    ← C++ plugin (precompiled binaries included)
-│       ├── Binaries/Win64/
-│       ├── Source/GAME356Core/
-│       │   ├── Public/
-│       │   │   ├── AI/
-│       │   │   │   ├── EnemyCharacterBase.h
-│       │   │   │   ├── EnemyAIControllerBase.h
-│       │   │   │   ├── EncounterTrigger.h
-│       │   │   │   └── PatrolPath.h
-│       │   │   ├── Components/
-│       │   │   │   ├── DialogueComponent.h
-│       │   │   │   ├── HealthComponent.h
-│       │   │   │   └── InventoryComponent.h
-│       │   │   ├── Interactables/
-│       │   │   │   ├── InteractableBase.h
-│       │   │   │   ├── InteractableButton.h
-│       │   │   │   ├── InteractableDoor.h
-│       │   │   │   ├── InteractableLever.h
-│       │   │   │   ├── InteractableLight.h
-│       │   │   │   ├── InteractableDialogue.h
-│       │   │   │   ├── InteractableInventoryItem.h
-│       │   │   │   └── InteractableTrap.h
-│       │   │   ├── UI/
-│       │   │   ├── GAME356CoreBlueprintLibrary.h
-│       │   │   ├── GAME356Version.h
-│       │   │   └── PlayerCharacterBase.h
-│       │   └── Private/
-│       └── GAME356Core.uplugin
-├── .gitignore
-├── .gitattributes
-├── GAME356_Kit.uproject
-├── LICENSE
-├── README.md
-├── UPDATE_INSTRUCTIONS.txt
-└── CLAUDE.md                           ← You are here
-```
-
----
-
-## C++ Plugin API (InteractableBase)
-
-Students work entirely in Blueprints. The C++ provides the framework they extend.
-
-### AInteractableBase (Abstract)
-
-**Interaction Interface:**
-- `OnInteract(AActor*)` — BlueprintNativeEvent. Override in BP to define behavior.
-- `CanInteract(AActor*)` — BlueprintNativeEvent. Override in BP to add conditions.
-
-**State Management:**
-- `bIsActive` (bool) — Current active state (lever pulled, button pressed, etc.)
-- `bIsEnabled` (bool) — Can be interacted with. Set false to disable temporarily.
-- `bIsReusable` (bool) — Can be used multiple times.
-- `bHasBeenUsed` (bool) — Read-only tracking.
-- `OnStateChanged(bool)` — BlueprintNativeEvent callback when state changes.
-- `SetActive(bool)` / `ToggleActive()` — State setters.
-
-**Visual Feedback:**
-- `OnFocused(AActor*)` / `OnUnfocused(AActor*)` — For highlight/outline effects.
-
-**UI:**
-- `InteractionPrompt` (FText) — Text shown to player (e.g., "Press E to Pull Lever").
-- `InteractionIcon` (UTexture2D*) — Optional icon.
-
-**Linking System:**
-- `LinkedInteractables` (TArray<AInteractableBase*>) — Linked objects mirror state.
-- `bPropagateInteractionToLinked` (bool) — If true, calls OnInteract on linked objects. If false (default), only syncs active state.
-- `SyncLinkedInteractables()` — Propagates state to all linked.
-- `OnLinkedStateChanged(Master, bNewActive)` — BlueprintImplementableEvent.
-
-### Subclasses (ready to use or extend):
-- **InteractableDialogue** — Text with player choices (pre-wires DialogueComponent)
-- **InteractableDoor** — Door with lock types
-- **InteractableInventoryItem** — Collectible item with quantity and spawn-back
-- **InteractableLever** — Pull lever
-- **InteractableButton** — Press button
-- **InteractableLight** — Controllable light
-- **InteractableTrap** — Triggered trap
-
-Students drag Kit blueprint examples into their levels, configure via Details panel, or create their own Blueprint children of these classes in `_StudentWork/`.
-
-### Combat AI System (v1.3.0)
-
-The combat system uses AI Perception and NavMesh pathfinding. Students place enemies and encounters the same way they place doors and levers — drag, configure in Details, done. Requires a NavMeshBoundsVolume covering the playable area.
-
-#### UHealthComponent (ActorComponent)
-Add to any actor for health, damage, and death.
-
-- `MaxHealth` (float) — Configure in Details. Default 100.
-- `CurrentHealth` (float) — Read-only at runtime.
-- `bIsDead` (bool) — Read-only.
-- `bDestroyOnDeath` (bool) — Auto-destroy after death.
-- `DestroyDelay` (float) — Seconds before destruction.
-- `ApplyDamage(Amount, DamageCauser)` — Deal damage. Returns remaining health.
-- `Heal(Amount)` — Restore health. Returns new health.
-- `Kill(Killer)` — Instant kill.
-- `GetHealthPercent()` — Returns 0–1.
-- `OnDamaged(Amount, NewHealth, DamageCauser)` — BlueprintImplementableEvent.
-- `OnHealed(Amount, NewHealth)` — BlueprintImplementableEvent.
-- `OnDeath(Killer)` — BlueprintImplementableEvent.
-- `OnHealthChanged(NewHealth, NewMaxHealth)` — BlueprintImplementableEvent.
-- `OnActorDied` — Delegate. EncounterTrigger binds to this.
-
-Works with `UGameplayStatics::ApplyDamage()` — the same system InteractableTrap uses, so traps can damage enemies.
-
-#### AEnemyCharacterBase (Character, Abstract)
-Base class for all enemies. Has HealthComponent auto-created.
-
-**Combat Properties:**
-- `MeleeDamage` (float) — Damage per attack. Default 10.
-- `AttackRange` (float) — Melee reach distance. Default 150.
-- `AttackCooldown` (float) — Seconds between attacks. Default 2.
-- `AttackMontage` (UAnimMontage*) — Optional attack animation.
-
-**Movement Properties:**
-- `PatrolSpeed` (float) — Walking speed on patrol. Default 150.
-- `ChaseSpeed` (float) — Running speed chasing player. Default 400.
-
-**References:**
-- `PatrolPath` (APatrolPath*) — Assign a patrol route in Details.
-- `HealthComp` (UHealthComponent*) — Auto-created, configure MaxHealth in Details.
-
-**Functions:**
-- `PerformMeleeAttack()` — Start attack. Plays montage if set.
-- `DealMeleeDamage()` — Apply damage to targets in range. Call from AnimNotify or auto-fires via timer.
-- `IsInAttackRange(Target)` — Distance check.
-
-**Events (BlueprintImplementableEvent):**
-- `OnAttackStarted()`, `OnAttackHit(Victim, DamageDealt)`, `OnAttackMissed()`
-- `OnEnemyDeath()`, `OnEnemyDamaged(Amount, DamageCauser)`
-
-#### AEnemyAIControllerBase (AIController)
-Perception-driven AI with states: Idle, Patrolling, Chasing, Attacking, Dead. Auto-assigned to EnemyCharacterBase.
-
-**Perception Properties:**
-- `SightRange` (float) — Detection distance. Default 1500.
-- `LoseSightRange` (float) — Lose-target distance. Default 2000.
-- `PeripheralVisionAngle` (float) — Half-angle of vision cone. Default 60.
-
-**Behavior Properties:**
-- `AcceptanceRadius` (float) — Arrival tolerance. Default 50.
-- `PatrolPointWaitTime` (float) — Pause at each waypoint. Default 2.
-
-**Runtime State (Read-Only):**
-- `CurrentState` (EEnemyAIState) — Idle/Patrolling/Chasing/Attacking/Dead.
-- `CurrentTarget` (AActor*) — Usually the player.
-- `CurrentPatrolIndex` (int32) — Current waypoint.
-
-**Functions:**
-- `SetState(NewState)` — Manual state override.
-- `ReturnToPatrol()` — Clear target, resume patrol.
-- `SetTarget(NewTarget)` — Manual chase target.
-
-**Events (BlueprintImplementableEvent):**
-- `OnStateChanged(OldState, NewState)`, `OnPlayerDetected(Player)`, `OnPlayerLost(Player)`
-- `OnPatrolPointReached(PointIndex)`, `OnMoveFailed()`
-
-#### APatrolPath (Actor)
-Waypoint holder for enemy patrol routes.
-
-- `PatrolPoints` (TArray<USceneComponent*>) — Add child Scene Components as waypoints.
-- `bLoopPath` (bool) — True = loop, false = ping-pong. Default true.
-- `bDrawDebug` (bool) — Draw lines between waypoints in editor.
-- `GetPatrolPoint(Index)` — World location of a waypoint.
-- `GetNumPatrolPoints()` — Total count.
-- `GetNextIndex(CurrentIndex)` — Next index respecting loop/ping-pong.
-
-#### AEncounterTrigger (extends InteractableBase)
-"Player enters → enemies spawn → kill all → door unlocks." Plugs into the linking system.
-
-**Configuration:**
-- `EnemyClass` (TSubclassOf<AEnemyCharacterBase>) — The enemy BP to spawn.
-- `EnemyCount` (int32) — How many to spawn. Default 3.
-- `SpawnPoints` (TArray<USceneComponent*>) — Add child components as spawn positions.
-- `bActivateOnOverlap` (bool) — Start on player overlap. Default true.
-- `TriggerExtent` (FVector) — Half-size of trigger box.
-- `bActivateLinkedOnStart` (bool) — Activate linked interactables when encounter starts (e.g., lock doors).
-- `bDeactivateLinkedOnClear` (bool) — Deactivate linked interactables when cleared (e.g., unlock doors).
-
-**Runtime State (Read-Only):**
-- `bEncounterActive` (bool) — Is encounter in progress.
-- `EnemiesRemaining` (int32) — Alive enemy count.
-- `SpawnedEnemies` (TArray) — All spawned enemies.
-
-**Functions:**
-- `StartEncounter()` — Manual trigger.
-- `GetEnemiesRemaining()` — Alive count.
-
-**Events (BlueprintImplementableEvent):**
-- `OnEncounterStarted()`, `OnEnemySpawned(Enemy)`, `OnEnemyKilled(Enemy, Remaining)`, `OnEncounterCleared()`
-
-### Dialogue System (v1.4.0)
-
-Text presentation with player choices. Works on any actor via component, or use the convenience InteractableDialogue actor. Choices can optionally set flags (via KeyInventoryComponent) and activate/deactivate linked interactables.
-
-#### FDialogueChoice (Struct)
-Configured per-entry in the Choices array in Details panel.
-
-- `ChoiceText` (FText) — Text shown to the player.
-- `RequiredFlag` (FName) — Flag the initiator must have (in KeyInventoryComponent) to see this choice. Blank = always visible.
-- `FlagToSet` (FName) — Flag added to the initiator's KeyInventoryComponent when chosen.
-- `LinkedInteractable` (AInteractableBase*) — Interactable to activate/deactivate when chosen.
-- `bDeactivateLinked` (bool) — If true, deactivate instead of activate.
-
-#### UDialogueComponent (ActorComponent)
-Add to any actor — NPCs, books, signs, shrines, enemies.
-
-**Content:**
-- `SpeakerName` (FText) — Speaker name or title.
-- `BodyText` (FText) — Main text body shown to player.
-- `Portrait` (UTexture2D*) — Optional portrait/illustration.
-- `Choices` (TArray<FDialogueChoice>) — Configure in Details panel.
-
-**Config:**
-- `bDisableMovementDuringDialogue` (bool) — Freeze player during dialogue. Default true.
-- `bIsRepeatable` (bool) — Can be triggered again after completion. Default true.
-
-**Runtime State (Read-Only):**
-- `bIsDialogueActive` (bool) — Is dialogue currently showing.
-- `bHasBeenCompleted` (bool) — Has been completed at least once.
-
-**Functions:**
-- `StartDialogue(Initiator)` — Open dialogue. Filters choices by initiator's flags.
-- `CancelDialogue()` — Close without choosing.
-- `SelectChoice(ChoiceIndex)` — Pick a choice. Applies consequences and closes.
-- `GetAvailableChoices(Initiator)` — Returns filtered choices array.
-
-**Events (BlueprintImplementableEvent):**
-- `OnDialogueOpened(SpeakerName, BodyText, Portrait, AvailableChoices)` — UI binds here.
-- `OnChoiceSelected(ChoiceIndex, SelectedChoice)` — Fires after choice.
-- `OnDialogueClosed()` — Fires on close.
-
-**Delegate:**
-- `OnDialogueChoiceMade` — Broadcast for external binding (SequenceGate, quests).
-
-#### AInteractableDialogue (extends InteractableBase)
-Convenience actor. Pre-wires DialogueComponent. Inherits linking, audio, prompts. Interact → dialogue opens → choose → consequences fire.
-
-### Inventory System (v1.6.0)
-
-Physical item collection with quantities and spawn-back. Unlike KeyInventoryComponent (abstract flags), this handles items students can see, collect, count, and produce back into the world. Students write their own combination logic.
-
-#### FInventoryEntry (Struct)
-Configured per-entry in the Items array or created at runtime.
-
-- `ItemTag` (FName) — Unique identifier (e.g., "HealthPotion", "IronOre").
-- `Quantity` (int32) — Stack count. Default 1.
-- `ItemClass` (TSubclassOf<AActor>) — BP class for spawn-back. Auto-set from GetClass() on collect.
-- `DisplayName` (FText) — UI label.
-- `Icon` (UTexture2D*) — UI icon.
-
-#### UInventoryComponent (ActorComponent)
-Add to any actor. Auto-created on PlayerCharacterBase.
-
-**Storage:**
-- `Items` (TArray<FInventoryEntry>) — All held items. Pre-populate in Details panel for starting inventory.
-
-**Functions:**
-- `AddItem(ItemTag, Quantity, ItemClass, DisplayName, Icon)` — Add to inventory. Stacks if exists.
-- `RemoveItem(ItemTag, Quantity)` — Remove quantity. Quantity=0 removes all. Returns bool.
-- `HasItem(ItemTag)` — Simple existence check (mirrors HasKey).
-- `HasItemQuantity(ItemTag, RequiredQuantity)` — Quantity-aware gating ("need 3 gems").
-- `GetItemCount(ItemTag)` — Current quantity (0 if not held).
-- `GetAllItems()` — Returns full Items array.
-- `GetUniqueItemCount()` — Number of distinct item types.
-- `FindItem(ItemTag, OutEntry)` — Returns bool + fills FInventoryEntry output.
-- `ClearInventory()` — Remove everything.
-- `SpawnItem(ItemTag, SpawnTransform)` — Spawn item back into world, remove 1 from inventory. Returns spawned AActor*.
-
-**Events (BlueprintImplementableEvent):**
-- `OnItemAdded(ItemTag, NewQuantity, AmountAdded)`
-- `OnItemRemoved(ItemTag, NewQuantity, AmountRemoved)`
-- `OnInventoryCleared()`
-
-**Delegate:**
-- `OnInventoryChanged` — Broadcasts (ItemTag, NewQuantity, Delta). Delta positive for add, negative for remove.
-
-#### AInteractableInventoryItem (extends InteractableBase)
-World-placed collectible item. Mirrors InteractablePickup pattern but grants physical items instead of key flags. Inherits linking, audio, prompts, state.
-
-**Item Properties:**
-- `ItemTag` (FName) — Identifier (must match when checking HasItem).
-- `Quantity` (int32) — How many granted on pickup. Default 1.
-- `ItemDisplayName` (FText) — UI label. Default "Item".
-- `ItemIcon` (UTexture2D*) — UI icon.
-
-**Pickup Properties:**
-- `bAutoPickupOnOverlap` (bool) — Auto-collect on walk-over. Default false.
-- `PickupRadius` (float) — Overlap radius. Default 50.
-- `bDestroyOnPickup` (bool) — Destroy after collection. Default true.
-
-**Functions:**
-- `ResetCollectionState()` — Reset for re-collection (called by SpawnItem automatically).
-
-**Events (BlueprintImplementableEvent):**
-- `OnCollected(Collector)` — When item is picked up.
-- `OnProduced(Producer)` — When item is spawned back via SpawnItem.
-
-**Collect Flow:** Player interacts → item finds InventoryComponent → AddItem(tag, qty, GetClass()) → plays sound → SetActive(true) → hides/destroys. GetClass() captures the student's BP class for spawn-back.
-
-**Linking Integration:** SetActive(true) on collect triggers the linking system. Link a door to an inventory item → collect gem → door opens. Zero Blueprint needed.
-
-### Player Character (v1.5.0)
-
-C++ base class for the player character. Provides crouch, jump, animation state, and auto-created components. Mirrors the EnemyCharacterBase pattern. Input is NOT bound in C++ — wire Input Actions to the functions below in your Blueprint's Event Graph.
-
-#### APlayerCharacterBase (Character)
-Re-parent BP_CombatCharacter to this class. All existing Blueprint logic remains intact.
-
-**Movement Properties:**
-- `WalkSpeed` (float) — Normal walking speed. Default 500.
-- `CrouchSpeed` (float) — Speed while crouching. Default 250.
-
-**Crouch Properties:**
-- `bCanPlayerCrouch` (bool) — Enable/disable crouch. Default true.
-- `CrouchedHalfHeight` (float) — Capsule half-height when crouching. Default 44.
-- `bToggleCrouch` (bool) — Press-to-toggle vs hold-to-crouch. Default true.
-
-**Jump Properties:**
-- `bCanPlayerJump` (bool) — Enable/disable jump. Default true.
-- `JumpStrength` (float) — Vertical velocity when jumping. Default 500.
-
-**Components (auto-created):**
-- `KeyInventoryComp` (UKeyInventoryComponent*) — Works with locked doors and dialogue flags.
-- `HealthComp` (UHealthComponent*) — Player takes damage from traps and enemies.
-- `InventoryComp` (UInventoryComponent*) — Physical item storage with quantities and spawn-back.
-
-**Animation State (Read-Only, updated every tick):**
-- `Speed` (float) — Current movement speed. 0 = idle.
-- `bIsCrouching` (bool) — Currently crouching.
-- `bIsFalling` (bool) — Currently in the air.
-- `bIsJumping` (bool) — Ascending from a jump.
-
-**Functions (call from Blueprint Input Events):**
-- `StartCrouch()` — Begin crouching (hold mode).
-- `StopCrouch()` — Stop crouching (hold mode).
-- `ToggleCrouch()` — Toggle crouch on/off (toggle mode).
-- `DoJump()` — Jump. If crouching, uncrouches first.
-- `GetKeyInventory()` — Returns KeyInventoryComponent.
-- `GetHealthComponent()` — Returns HealthComponent.
-- `GetInventory()` — Returns InventoryComponent.
-
-**Events (BlueprintImplementableEvent):**
-- `OnCrouchStarted()`, `OnCrouchEnded()`
-- `OnJumpStarted()`, `OnPlayerLanded(FHitResult)`
-- `OnPlayerDamaged(Amount, DamageCauser)`, `OnPlayerDeath(Killer)`
-
-**Damage:** Routes `UGameplayStatics::ApplyDamage()` to HealthComponent, same as EnemyCharacterBase.
-
----
-
-## Student Update Workflow
-
-Students do NOT use Git. They download ZIP files from GitHub.
-
-1. **BACKUP:** Copy `Content/_StudentWork/` to Desktop
-2. **DELETE:** Remove old GAME356kit folder
-3. **DOWNLOAD:** Get new ZIP from GitHub (Code → Download ZIP)
-4. **EXTRACT:** To same location
-5. **RESTORE:** Copy `_StudentWork/` back into `Content/_StudentWork/`
-6. **REOPEN:** Launch .uproject in UE 5.6
-
-This works because student work is isolated in `_StudentWork/` and instructor updates only touch `_Core/`, `_Kit/`, and `Plugins/`.
+Students don't use Git. They download a ZIP from GitHub, so no file may be stored with Git LFS: the ZIP would contain only a pointer to it.
 
 ---
 
 ## Course Structure and Assignment Arc
+
+> Dates, section and assignment status below are from the course that ended in early 2026. Update them for the next one.
 
 **GAME 356 — Applied Principles: Game Design**
 SCAD, Winter 2025. Tuesdays/Thursdays → transitioned to Mondays/Wednesdays.
@@ -513,26 +131,27 @@ All building is done with modular tile pieces. Spaces must align to the kit's gr
 
 ---
 
-## Current Work and Upcoming Tasks
+## Releasing a Version
 
-### COMPLETE: Combat AI System (v1.3.0)
-Delivered before Session 3. C++ classes in `Plugins/GAME356Core/Source/GAME356Core/Public/AI/` and `Components/`. Enemy characters with perception-driven AI, patrol paths, encounter triggers that plug into the interactable linking system. Students drag, configure, done — same workflow as doors and levers.
+1. Run every automated test, including the ones that play a level (`Tools/EditorScripts/README.md`).
+2. Go through the Play-mode checklist in `Docs/`.
+3. Repeat the third-party source sweep (`Docs/Kit_Audit_v1.7.0.md`, section E). A folder's name isn't proof of where its contents came from.
+4. Bump the version in all of these, then rebuild the plugin:
+   - `Plugins/GAME356Core/Source/GAME356Core/Public/GAME356Version.h`
+   - `Plugins/GAME356Core/GAME356Core.uplugin` (`Version` and `VersionName`)
+   - `README.md`, `CLAUDE.md`, `Docs/INTEGRATION_GUIDE.md` and this file
+5. Write the release notes in `Docs/`.
+6. Tag the release on GitHub.
 
-### COMPLETE: Dialogue System (v1.4.0)
-UDialogueComponent in `Components/` and AInteractableDialogue in `Interactables/`. Single-page text with configurable choices. Each choice can require flags, set flags (via KeyInventoryComponent), and activate/deactivate linked interactables. Works on any actor or as a standalone interactable.
+### Left to Do for 1.8.0
 
-### COMPLETE: Inventory System (v1.6.0)
-UInventoryComponent in `Components/` and AInteractableInventoryItem in `Interactables/`. Physical item collection with stackable quantities and spawn-back. Students collect items by interacting with world-placed InteractableInventoryItem actors, query with HasItem/GetItemCount, and spawn items back with SpawnItem. GetClass() on collect captures the student's BP class so spawn-back recreates their exact Blueprint. Combination logic is student-driven via RemoveItem + AddItem.
-
-### Docs to Maintain
-All course documents live in `Docs/` at the repo root:
-- `Docs/GAME356_Kit_Setup_Guide.md` — Step-by-step Blackboard guide for project setup
-- `Docs/GAME356_Assignment3_Brief.md` — Assignment 3 brief
-- (Future) `Docs/GAME356_Assignment3_Companion.md` — Extended teaching content for Assignment 3 (painting with light, Pely philosophy, modular building principles)
-
-### Version Bumping
-Version is tracked in `Plugins/GAME356Core/Source/GAME356Core/Public/GAME356Version.h`.
-When pushing updates, bump the version number and update README.md to match.
+- [ ] Play-mode checklist: `Docs/PlayMode_Checklist_v1.8.0.md`
+- [ ] Decide whether standing in a trap should keep hurting the player (B18 in the audit)
+- [ ] Check enemy and trap damage. The player now takes half as much as before (B23)
+- [ ] Fill in the two AI policy placeholders in `CLAUDE.md`
+- [ ] Remove or rename the `_test` Blueprints in `_Kit/Blueprints/`
+- [ ] Bump the plugin's version number and rebuild. The docs already say 1.8.0
+- [ ] Move the release to the repo students download from, and tag it
 
 ---
 
@@ -558,7 +177,7 @@ When pushing updates, bump the version number and update README.md to match.
 ### Git
 - Main branch only. No branching workflow — students don't use Git.
 - .gitignore is configured for UE5 (Intermediate/, Saved/, DerivedDataCache/, etc.)
-- .gitattributes handles binary files (uasset, umap tracked as LFS or binary)
+- .gitattributes marks binary files (uasset, umap and so on) as binary. No LFS, so ZIP downloads work
 
 ---
 
@@ -587,10 +206,10 @@ This project uses a split workflow:
 
 **Claude.ai (Project chat):** Planning, curriculum design, assignment drafting, pedagogical decisions, iterative discussion. This is where documents are authored and refined.
 
-**Claude Code (this repo):** File creation, C++ development, git operations, repo maintenance. Reads this CLAUDE.md for context on every session.
+**Claude Code (this repo):** File creation, C++ development, git operations, repo maintenance. Reads `CLAUDE.md` for how the kit works, and this file for background.
 
 When documents are finalized in the chat, Tim copies them into the repo's `Docs/` folder and uses Claude Code to commit and manage them.
 
 When C++ work is needed (combat system, plugin extensions), Claude Code works directly in the repo with full context from this file.
 
-**This file is the bridge. Keep it current.**
+**This file is the bridge between the two. Keep it current.**

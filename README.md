@@ -1,104 +1,61 @@
 # GAME356 Kit
 
-A pre-configured Unreal Engine 5.8 project with C++ plugin for SCAD GAME356 students.
+An Unreal Engine 5.8 project and C++ plugin for building levels in SCAD GAME 356. You work in Blueprints and the Details panel. There's no C++ to write or compile.
 
-**Current Version:** 1.7.0
+**Current version:** 1.8.0. See what's new in [the release notes](Docs/Release_Notes_v1.8.0.md).
 
-## What's Included
+## Start here
 
-- **Modular Medieval Dungeon** tile set for level building
-- **Interactable System** — doors, levers, buttons, lights, traps, trigger volumes, sequence gates
-- **Combat AI System** — enemies, patrol paths, encounter triggers with door linking
-- **Dialogue System** — text with player choices, flag gating, and interactable consequences
-- **Third-Person Character** with interaction and combat support
-- **Example Levels** and Blueprints ready to study and extend
+1. On GitHub, choose **Code**, then **Download ZIP**.
+2. Extract it somewhere with a short path, such as `C:\GAME356\`.
+3. Open `GAME356_Kit.uproject` in Unreal Engine 5.8.
+4. Open `Content/_Kit/Levels/Lvl_Examples` and press Play. It has 14 rooms, one per feature. The sign in each room lists the settings behind it.
+5. Follow [the setup guide](Docs/GAME356_Kit_Setup_Guide.md) to make your own folder and first level.
 
-## Setup
+## What's included
 
-1. Download the ZIP from the releases
-2. Extract to your desired location
-3. Open `GAME356_Kit.uproject` in Unreal Engine 5.8
-4. See `Docs/GAME356_Kit_Setup_Guide.md` for detailed setup instructions
+Drag items in from the three **GAME356** categories in the Place Actors panel, then set them up in the Details panel.
 
-## Folder Structure
+| Feature | What you get |
+|---|---|
+| Doors | Metal and wooden doors that can be locked, barred, one-way or decorative |
+| Levers, buttons, torches | Link them to a door or to each other, with no Blueprint needed |
+| Spike trap | Hurts the player and enemies. Can be disarmed |
+| Keys and items | Keys open locked doors. Items stack in an inventory and can be put back into the world |
+| Notes and dialogue | Text on screen, with choices that can open doors or remember what the player said |
+| Trigger volumes and gates | Walk-in triggers, and puzzles that need several things on, or in order |
+| Enemies | Patrol, chase and attack. Encounters seal the doors until every enemy is gone |
+| Player character | Third person, with walk, jump, crouch, attacks and health |
+
+## Dungeon tiles aren't included
+
+Up to 1.7.0 the kit included the Medieval Dungeon tile set. From 1.8.0 you add it to the project yourself, from your own Fab library. It's optional: everything in the kit works without it. See [the setup guide](Docs/GAME356_Kit_Setup_Guide.md#9-adding-art-from-fab).
+
+**If your level already uses the tiles,** read `UPDATE_INSTRUCTIONS.txt` before you update.
+
+## Folders
 
 ```
 Content/
-  _Core/          <- Core assets (DO NOT MODIFY)
-  _Kit/           <- Example assets (DO NOT MODIFY)
-  _StudentWork/   <- YOUR WORK GOES HERE
+  _Core/          Game mode, input, player. DO NOT MODIFY
+  _Kit/           Kit Blueprints and examples. DO NOT MODIFY
+  _StudentWork/   YOUR WORK GOES HERE, in a folder named Lastname_F
 Plugins/
-  GAME356Core/    <- C++ plugin (DO NOT MODIFY)
-Docs/             <- Setup guides and assignment briefs
+  GAME356Core/    The C++ plugin. DO NOT MODIFY
+Docs/             Guides and assignment briefs
+Tools/            For kit maintainers
 ```
 
-## Plugin Features
+Kit updates replace everything except `_StudentWork`.
 
-### Interactable System
-All interactables share a common base (InteractableBase) with state management, audio, visual feedback, and linking. Place them in your level, configure in the Details panel — no C++ needed.
+## Guides
 
-- **Doors** — Open/close, lock types (key, lever, button), one-way shortcut support
-- **Levers & Buttons** — Toggle state, link to doors/lights/traps
-- **Lights** — Controllable lights that respond to interactable state
-- **Traps** — Proximity or interaction triggered, configurable damage and reset
-- **Trigger Volumes** — Enter/exit activation with multiple modes
-- **Sequence Gates** — Monitor multiple interactables, activate when all conditions met
-
-### Combat AI System (v1.3.0)
-Drag-and-configure combat encounters using the same workflow as doors and levers.
-
-- **HealthComponent** — Add to any actor for health, damage, and death events
-- **PatrolPath** — Place waypoints for enemy patrol routes
-- **EnemyCharacterBase** — Base enemy with melee attack, configurable damage/speed
-- **EnemyAIControllerBase** — Perception-driven AI with patrol, chase, and attack states
-- **EncounterTrigger** — "Player enters → enemies spawn → kill them all → door unlocks"
-
-### Dialogue System (v1.4.0)
-Present text with player choices. Works as a component on any actor or as a standalone interactable.
-
-- **DialogueComponent** — Add to any actor (NPCs, books, signs, enemies) for dialogue with choices
-- **InteractableDialogue** — Convenience actor that pre-wires the component with InteractableBase
-- **FDialogueChoice** — Per-choice: display text, optional required flag, flag to set, linked interactable
-- Flags use **KeyInventoryComponent** — dialogue flags and door keys share the same system
-
-### Inventory System (v1.6.0)
-Physical item collection with stackable quantities and spawn-back.
-
-- **InventoryComponent** — Add to any actor for item storage with AddItem, RemoveItem, HasItem, SpawnItem
-- **InteractableInventoryItem** — World-placed collectible item, same workflow as InteractablePickup
-- **Auto-created on PlayerCharacterBase** — works out of the box
-- Spawn-back recreates the student's exact Blueprint class via GetClass()
-
-### Player Character (v1.5.0)
-C++ base class for the player with crouch, jump, and auto-created components.
-
-- **PlayerCharacterBase** — Crouch, jump, configurable movement speeds, animation state variables
-- **Auto-created HealthComponent** — Player takes damage from traps and enemies out of the box
-- **Auto-created KeyInventoryComponent** — Locked doors and dialogue flags work without manual setup
-- **Auto-created InventoryComponent** — Physical item collection works without manual setup
-- Animation state: `Speed`, `bIsCrouching`, `bIsFalling`, `bIsJumping` — read from Animation Blueprints
-
-## Updating
-
-See `UPDATE_INSTRUCTIONS.txt` for how to update to new versions without losing your work.
-
-## Documentation
-
-- `Docs/GAME356_Kit_Setup_Guide.md` — Step-by-step project setup
-- `Docs/GAME356_Assignment3_Brief.md` — Assignment 3 brief and rubric
-
----
-
-## Third-Party Assets & Attributions
-
-This kit includes content from Infuse Studio (Medieval Dungeon), MoCap Online (Free Animation Pack), and Epic Games (Unreal Engine templates), plus a walk cycle set whose source is still being confirmed. See `ASSETS.md` for exactly which folders came from where and the license on each.
-
-The Fab packs are free. Add Medieval Dungeon and the MoCap Online Free Animation Pack to your own Fab library at the start of the quarter.
-
----
+- [Setup guide](Docs/GAME356_Kit_Setup_Guide.md): first level, interactables, combat, inventory
+- [Combat and dialogue guide](Docs/INTEGRATION_GUIDE.md): enemies, patrols, encounters and conversations in more detail
+- [CLAUDE.md](CLAUDE.md): how every system works, for you and for AI assistants
+- [Update instructions](UPDATE_INSTRUCTIONS.txt): move to a new version without losing your work
+- [Assignment 3 brief](Docs/GAME356_Assignment3_Brief.md)
 
 ## License
 
-Tim Lindsey's original work in this kit (the GAME356Core plugin, the kit Blueprints and levels, and the docs) is under the MIT license in `LICENSE`.
-
-Third-party content is not covered by the MIT license. It keeps its own license. See `ASSETS.md`.
+Tim Lindsey's original work is under the MIT license in [LICENSE](LICENSE). The Unreal Engine template content belongs to Epic Games and keeps its own license. [ASSETS.md](ASSETS.md) says which is which.

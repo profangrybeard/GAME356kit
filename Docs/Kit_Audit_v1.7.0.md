@@ -88,12 +88,12 @@ Review follow-up (2026-12-28): the "door treats on as open" logic sat in the doo
 | C2 | Interaction reach: the trace is 500 units from the **camera**. With a third-person boom that leaves maybe 100 to 200 units past the player. | Needs PIE |
 | C3 | Does BP_CombatCharacter's attack damage plugin enemies (HealthComponent via ApplyDamage), or only template enemies (BPI_Damageable)? Do template enemies damage the player's HealthComponent? Two health systems may not talk. | Partly answered: the player's attacks do kill `BP_Enemy_Melee` (Play test, room 14). Whether `BP_CombatEnemy` hurts the player still needs PIE. |
 | C4 | Is `EnemyCharacterBase` placeable raw? It isn't Abstract, but it has no mesh (see A1). | Closed by A1: it's no longer in the panel. `BP_Enemy_Melee` and `BP_CombatEnemy` are. |
-| C5 | Enemy sight settings live on the controller class. Students need a Blueprint child controller plus AIControllerClass on their enemy to change them. Not explained in the docs. | Docs |
+| C5 | Enemy sight settings live on the controller class. Students need a Blueprint child controller plus AIControllerClass on their enemy to change them. Not explained in the docs. | **Fixed** (1.8.0): explained in `INTEGRATION_GUIDE.md`, section 2. |
 
 ### D. Docs and housekeeping
 
-- `Docs/WORKSPACE.md` still says UE 5.6, kit version 1.6.0, and has old dates and course details. It also describes `AEnemyCharacterBase` as Abstract, which it isn't.
-- `INTEGRATION_GUIDE.md` is headed v1.4.0.
+- `Docs/WORKSPACE.md` still says UE 5.6, kit version 1.6.0, and has old dates and course details. It also describes `AEnemyCharacterBase` as Abstract, which it isn't. **Done** (1.8.0): now maintainer notes. Its copy of the class reference was removed in favor of `CLAUDE.md` and the headers.
+- `INTEGRATION_GUIDE.md` is headed v1.4.0. **Done** (1.8.0). It also told students to build enemies inside `_Kit` and to accept rebuild prompts; both corrected.
 - The "Forward (Fixed)" and "Backward (Fixed)" door options say local Y in their comments, but the code uses the actor's forward (X) vector.
 - `_test` assets ship in `_Kit`.
 - `Content/__ExternalActors__` and `__ExternalObjects__` exist at the Content root (One File Per Actor data). Check they belong to `_Kit` maps only.
@@ -175,7 +175,7 @@ The Lvl_ThirdPerson and Lvl_Combat external actors don't touch the licensed pack
   - New automation test `GAME356.Content.BlendSpacesHaveBlendData` fails if any `/Game` blend space has samples but no blend data (it checks grid data for "Use Grid" ones). It passes.
   - A full load **without** MoverExamples enabled: 239 packages, zero Blueprint errors, no references to the plugin or any removed pack. **Every dangling reference is resolved.**
   - **Verified in PIE by Tim (2026-11-19):** crouch idle and crouch walking stay in the capsule. Strafing and backing up play the forward crouch walk because the graph doesn't feed in direction, as in v1.7.0. A direction-aware crouch (using the imported Bwd/Left/Right anims) would mean wiring Direction into the graph in the editor. That's optional polish. The orphaned `MOB1_*` states can be deleted in the editor.
-  - ASSETS.md needs a line crediting the crouch anims to Epic (MoverExamples). That happens in Phase 5.
+  - ASSETS.md credits the crouch anims to Epic (MoverExamples).
 
 ### Design choice: kit content vs Fab packs
 Kit Blueprints should use only Epic/engine content, so the kit runs and every example works with **zero** Fab installs. Fab packs become set dressing students add themselves. The alternative, pointing kit Blueprints at the packs' default Fab install paths, means every example breaks for any student who skipped an install. That's not bulletproof.
@@ -219,6 +219,10 @@ A PIE checklist per gallery room (expected vs actual). Tim runs it, or Claude dr
 
 ### Phase 5: docs
 Bring CLAUDE.md, the Setup Guide, the Integration Guide and the README in line with what actually works. Archive or refresh WORKSPACE.md. Release notes for 1.8.0.
+
+**Done** (1.8.0), apart from the version number in the plugin and the items under "Left to Do" in `WORKSPACE.md`.
+
+**Updating a level built with the dungeon tiles** was tested in a throwaway copy of the 1.8.0 project, using the old `Tileset_Warehouse`. Without the old files, 24 of its 28 mesh components were empty. Copying back `MedievalDungeon` alone changed nothing, because that level uses the 12 meshes that sat in `LevelPrototyping/Meshes`. With both copied back, only the three kit doors' `Door` components were empty, and those are meant to be: their panel is now a separate mesh.
 
 ## Tooling options for driving the editor
 

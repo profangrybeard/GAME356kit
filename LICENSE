@@ -2,7 +2,7 @@ SCOPE
 
 The MIT license below covers only Tim Lindsey's original work in this repository,
 listed under "Original work" in ASSETS.md. Third-party content in this repository
-is NOT covered by it. Each third-party pack keeps its own license. See the
+is NOT covered by it and keeps its own license. See the
 THIRD-PARTY ASSETS NOTICE at the end of this file and ASSETS.md.
 
 ---
@@ -36,19 +36,10 @@ THIRD-PARTY ASSETS NOTICE
 The MIT license above covers only Tim Lindsey's original work. This
 repository also contains third-party content that is NOT covered by it:
 
-1. Medieval Dungeon - Infuse Studio (Fab Standard License)
-   Content/_Kit/MedievalDungeon/
-
-2. MoCap Online Free Animation Pack - MoCap Online (Fab Standard License)
-   Content/_Kit/MCO_Mocap_Basics/, Source/
-
-3. Walk cycle animation set - source unconfirmed
-   Content/_Kit/Walk_cycle_AnimsSet/
-
-4. Unreal Engine template content - Epic Games (Unreal Engine EULA)
+Unreal Engine template and sample content - Epic Games (Unreal Engine EULA)
    Content/_Kit/Characters/, Content/_Kit/Variant_Combat/,
    Content/_Kit/LevelPrototyping/, Content/_Core/ThirdPerson/,
-   Content/_Core/Input/
+   Content/_Core/Input/, Content/__ExternalActors__/,
+   Content/__ExternalObjects__/
 
-These assets keep their original licenses. See ASSETS.md for sources,
-license terms, and the full list of folders.
+This content keeps its original license. See ASSETS.md for details.

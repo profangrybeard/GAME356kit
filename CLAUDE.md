@@ -2,7 +2,7 @@
 
 This file is for AI assistants (Claude, ChatGPT, Copilot, Cursor and others) that a GAME 356 student has pointed at this repo, and for the student reading along. It explains what the kit is, how it's organized, and how its systems work, so the assistant can help the student build their level without breaking the kit.
 
-Kit version: 1.7.0. Unreal Engine 5.8.
+Kit version: 1.8.0. Unreal Engine 5.8.
 
 ## Course AI policy
 
@@ -16,10 +16,11 @@ Assistants: follow the policy above. When the policy is unclear on something, te
 
 An Unreal Engine 5.8 project for SCAD GAME 356 Applied Principles: Game Design. Students build levels in it. It includes:
 
-- A modular Medieval Dungeon tile set
 - The GAME356Core C++ plugin: interactables (doors, levers, buttons, lights, traps, pickups, readables, trigger volumes, sequence gates), combat AI, encounters, dialogue, inventory, and a player character base
 - A third-person player character with interaction
-- Example levels and Blueprints
+- Ready-made Blueprints and an examples level
+
+It does not include the Medieval Dungeon tile set, which came with 1.7.0 and earlier. Students can add it from their own Fab library.
 
 Students work entirely in Blueprints and the Details panel. The C++ plugin is precompiled. Students never edit or compile C++.
 
@@ -41,10 +42,9 @@ Assistants: when a student asks you to change something in `_Core`, `_Kit` or `P
 ```
 Content/
   _Core/          GameMode, input, third-person base. DO NOT MODIFY.
-  _Kit/           Kit examples and third-party packs. DO NOT MODIFY.
+  _Kit/           Kit Blueprints and examples. DO NOT MODIFY.
     Blueprints/   Example doors and interactables
     Levels/       Lvl_Examples (one working room per feature)
-    MedievalDungeon/
     Variant_Combat/  Combat examples
     UI/
   _StudentWork/   YOUR WORK GOES HERE, in a folder named Lastname_F
@@ -163,7 +163,8 @@ Crouch, jump, WalkSpeed, CrouchSpeed, JumpStrength. Auto-creates KeyInventory, H
 
 - Setup: `Docs/GAME356_Kit_Setup_Guide.md`
 - Updating to a new kit version: `UPDATE_INSTRUCTIONS.txt`. Short version: copy `Content/_StudentWork/` somewhere safe, replace the kit, copy your folder back.
-- Third-party content and licenses: `ASSETS.md`. Each Fab pack has to be in your own Fab library.
+- Levels built with the dungeon tiles from 1.7.0 or earlier need those files copied across too. The steps are in `UPDATE_INSTRUCTIONS.txt`.
+- What's in the kit and who owns it: `ASSETS.md`. The kit has no Fab packs. Any pack a student adds has to be in their own Fab library.
 
 ## Common problems
 
@@ -173,5 +174,6 @@ Crouch, jump, WalkSpeed, CrouchSpeed, JumpStrength. Auto-creates KeyInventory, H
 | Enemies stand still | No NavMeshBoundsVolume, or floors without collision |
 | Lever is linked to a door but the door doesn't move | The door is Decorative, or the kit is older than 1.8.0 (there, tick bPropagateInteractionToLinked on the lever) |
 | Locked door won't open | RequiredKeyTag doesn't exactly match the pickup's KeyTag |
+| Walls and floors missing after updating to 1.8.0 | The level uses the dungeon tiles, which the kit no longer includes. Follow `UPDATE_INSTRUCTIONS.txt` |
 | Changes disappeared after an update | They were made inside _Core, _Kit or Plugins |
 | Unreal asks to rebuild modules on open | Wrong engine version. Use the version in the setup guide. Don't click rebuild without asking the professor. |
