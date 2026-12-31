@@ -46,7 +46,8 @@ public:
 	int32 EnemyCount = 3;
 
 	/**
-	 * Spawn point components (add child Scene Components in the editor).
+	 * Where enemies appear. Leave empty to use the Scene Components you add to this actor, in name order
+	 * (Point1, Point2...). With none, enemies appear at the actor itself.
 	 * Enemies are assigned to spawn points round-robin.
 	 * If there are fewer spawn points than enemies, they cycle.
 	 */

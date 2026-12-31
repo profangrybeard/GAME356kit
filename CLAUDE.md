@@ -43,7 +43,7 @@ Content/
   _Core/          GameMode, input, third-person base. DO NOT MODIFY.
   _Kit/           Kit examples and third-party packs. DO NOT MODIFY.
     Blueprints/   Example doors and interactables
-    Levels/       Tileset_Warehouse (working example)
+    Levels/       Lvl_Examples (one working room per feature)
     MedievalDungeon/
     Variant_Combat/  Combat examples
     UI/
@@ -95,6 +95,12 @@ Doors: `doorMetal`, `doorWooden_left` and `doorWooden_right` in `_Kit/Blueprints
 - `Moving`: the part the plugin moves. A lever tilts it (Pitch, OffAngle to OnAngle), a button pushes it PressDepth units down its own Z axis, and a trap sends it out by FiredOffset and back. Where you place it is its resting position. To move several parts together, tag only the component they're attached to.
 - `LitOnly`: on a light, a part that shows only while it's lit, such as a flame mesh.
 
+### Examples level
+
+`Content/_Kit/Levels/Lvl_Examples` has 14 small rooms, one per feature: doors, locked door, lever and door, buttons, torches, spike traps, trigger volumes, gates, an ordered puzzle, items, notes, dialogue, patrol and an encounter. The sign in each room lists the Details settings behind it. When a student asks how to set something up, point them to its room.
+
+To reuse a setup, select its actors in the Outliner (each room has a folder), copy, and paste them into your own level. Copy linked actors together so their links come along. Don't build in `Lvl_Examples` itself: updates replace it.
+
 ### Linking
 
 Linking lets one interactable drive others with no Blueprint.
@@ -131,8 +137,8 @@ Auto-created on the player. Holds items with quantities. Functions: AddItem, Rem
 
 - **NavMesh is required.** Place a NavMeshBoundsVolume over the whole playable area. Press P in the viewport to check it (green means walkable). Floors need collision.
 - **EnemyCharacterBase:** make a Blueprint child in your folder. Settings: MeleeDamage, AttackRange, AttackCooldown, PatrolSpeed, ChaseSpeed, PatrolPath, and MaxHealth on its HealthComponent.
-- **PatrolPath:** place it, add child Scene Components as waypoints. bLoopPath loops or ping-pongs.
-- **EncounterTrigger:** player walks in, enemies spawn, kill them all, linked doors unlock. Settings: EnemyClass, EnemyCount, SpawnPoints (child components), bActivateOnOverlap, TriggerExtent. Linked doors: Seal Linked Doors (on by default: they close and bar when the fight starts and go back to their own lock setting when it's cleared; a player standing in the doorway can't get out, the door closes once the doorway is clear) and Open Linked Doors On Clear (off by default). Other linked things (torches, traps) turn on at the start and off when cleared (bActivateLinkedOnStart, bDeactivateLinkedOnClear). A disabled encounter (bIsEnabled off) won't start. If no enemies can spawn, it clears immediately and logs a warning instead of locking you in.
+- **PatrolPath:** place it, click Add in Details, choose Scene Component, and drag it into place. Repeat for each waypoint. They're visited in name order (Point1, Point2...). Leave PatrolPoints empty unless you want a different order. bLoopPath loops or ping-pongs.
+- **EncounterTrigger:** player walks in, enemies spawn, kill them all, linked doors unlock. Settings: EnemyClass, EnemyCount, SpawnPoints (leave empty and add Scene Components to the trigger, like waypoints), bActivateOnOverlap, TriggerExtent. Linked doors: Seal Linked Doors (on by default: they close and bar when the fight starts and go back to their own lock setting when it's cleared; a player standing in the doorway can't get out, the door closes once the doorway is clear) and Open Linked Doors On Clear (off by default). Other linked things (torches, traps) turn on at the start and off when cleared (bActivateLinkedOnStart, bDeactivateLinkedOnClear). A disabled encounter (bIsEnabled off) won't start. If no enemies can spawn, it clears immediately and logs a warning instead of locking you in.
 - **HealthComponent:** add to any actor for health, damage and death. Traps damage enemies too.
 - Enemy sight range and vision cone are set on the AI controller class, not per enemy.
 

@@ -27,6 +27,7 @@
 #include "UI/InteractionWidget.h"
 #include "UI/TextPanelSubsystem.h"
 #include "UI/TextPanelWidget.h"
+#include "GAME356PlayScript.h"
 #include "GAME356TestUtils.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -286,89 +287,11 @@ GAME356_TEST(FGAME356ReadableTest, "GAME356.Readable.OpensAndCloses")
 
 // ---- The real thing: Play In Editor, the kit's player, real key events ----
 
-namespace GAME356TextPanelTests
-{
-	/** Runs steps in order. A step returns true when it's done; it fails if that takes too long. */
-	struct FPlayScript : TSharedFromThis<FPlayScript>
-	{
-		FAutomationTestBase* Test = nullptr;
-		struct FStep { FString Name; TFunction<bool()> Run; };
-		TArray<FStep> Steps;
-		int32 Current = 0;
-		double StepStart = 0.0;
-
-		AInteractableDialogue* Npc = nullptr;
-		AInteractableReadable* Note = nullptr;
-		APlayerController* Controller = nullptr;
-
-		static UWorld* World() { return GEditor->PlayWorld; }
-		static UTextPanelSubsystem* Panels() { return UTextPanelSubsystem::Get(World()); }
-
-		static void Send(const FKey& Key, bool bDown, bool bRepeat = false)
-		{
-			const uint32* KeyCode = nullptr;
-			const uint32* CharCode = nullptr;
-			FInputKeyManager::Get().GetCodesFromKey(Key, KeyCode, CharCode);
-			const FKeyEvent Event(Key, FModifierKeysState(), 0, bRepeat, CharCode ? *CharCode : 0, KeyCode ? *KeyCode : 0);
-			bDown ? FSlateApplication::Get().ProcessKeyDownEvent(Event) : FSlateApplication::Get().ProcessKeyUpEvent(Event);
-		}
-
-		/** Turn the camera until the interaction trace points at an actor */
-		bool Aim(const AActor* Target, double Height) const
-		{
-			const FVector From = Controller->PlayerCameraManager->GetCameraLocation();
-			Controller->SetControlRotation((Target->GetActorLocation() + FVector(0.0, 0.0, Height) - From).Rotation());
-			TArray<UUserWidget*> Found;
-			UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World(), Found, UInteractionWidget::StaticClass(), false);
-			return Found.Num() > 0 && CastChecked<UInteractionWidget>(Found[0])->CurrentTarget == Target;
-		}
-
-		void Add(const TCHAR* Name, TFunction<bool()> Run) { Steps.Add({ Name, MoveTemp(Run) }); }
-
-		void AddWait(double Seconds)
-		{
-			Add(TEXT("wait"), [this, Seconds]() { return FPlatformTime::Seconds() - StepStart > Seconds; });
-		}
-
-		bool Update()
-		{
-			if (StepStart == 0.0)
-			{
-				StepStart = FPlatformTime::Seconds();
-			}
-			if (!Steps.IsValidIndex(Current))
-			{
-				return true;
-			}
-			if (Steps[Current].Run())
-			{
-				++Current;
-				StepStart = FPlatformTime::Seconds();
-				return false;
-			}
-			if (FPlatformTime::Seconds() - StepStart > 10.0)
-			{
-				Test->AddError(FString::Printf(TEXT("Never happened: %s"), *Steps[Current].Name));
-				return true;
-			}
-			return false;
-		}
-	};
-}
-
-DEFINE_LATENT_AUTOMATION_COMMAND_ONE_PARAMETER(FGAME356PlayScriptCommand, TSharedPtr<GAME356TextPanelTests::FPlayScript>, Script);
-bool FGAME356PlayScriptCommand::Update()
-{
-	return Script->Update();
-}
-
 GAME356_TEST(FGAME356TextPanelPlayTest, "GAME356.TextPanel.WorksInPlayWithRealKeys")
 {
 	using namespace GAME356TextPanelTests;
-	if (!FApp::IsUnattended() || !FApp::CanEverRender())
+	if (!GAME356Tests::CanPlay(*this))
 	{
-		// It replaces the open level, and the reticle only looks around while the screen is drawn
-		AddWarning(TEXT("Skipped: run it from the command line with -unattended -RenderOffscreen, not -nullrhi."));
 		return true;
 	}
 
@@ -386,9 +309,8 @@ GAME356_TEST(FGAME356TextPanelPlayTest, "GAME356.TextPanel.WorksInPlayWithRealKe
 	Level->SpawnActor<AActor>(NpcClass, FVector(180.0, 0.0, 0.0), FRotator(0.0, 180.0, 0.0));
 	Level->SpawnActor<AActor>(NoteClass, FVector(0.0, 220.0, 0.0), FRotator(0.0, -90.0, 0.0));
 
-	TSharedPtr<FPlayScript> S = MakeShared<FPlayScript>();
-	FPlayScript* P = S.Get();
-	P->Test = this;
+	TSharedPtr<GAME356Tests::FPlayScript> S = MakeShared<GAME356Tests::FPlayScript>(this);
+	GAME356Tests::FPlayScript* P = S.Get();
 	auto Pawn = [P]() { return Cast<ACharacter>(P->Controller->GetPawn()); };
 
 	P->Add(TEXT("the kit's player spawns"), [P, Pawn]()
@@ -459,7 +381,7 @@ GAME356_TEST(FGAME356TextPanelPlayTest, "GAME356.TextPanel.WorksInPlayWithRealKe
 	P->Add(TEXT("E closes the note"), [P]() { P->Send(EKeys::E, false); return !P->Note->bIsBeingRead && !P->Panels()->GetPanel(); });
 
 	ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false));
-	ADD_LATENT_AUTOMATION_COMMAND(FGAME356PlayScriptCommand(S));
+	ADD_LATENT_AUTOMATION_COMMAND(GAME356Tests::FPlayScriptCommand(S));
 	ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
 	return true;
 }

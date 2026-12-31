@@ -26,6 +26,17 @@ Drag them in from the GAME356 categories in the Place Actors panel: `BP_Lever`, 
 
 "Link A to B" below means: select A and add B to its Linked Interactables.
 
+## Station G: The examples level
+
+Open `_Kit/Levels/Lvl_Examples` and press Play. An automated test has already played every room, so this is about how it feels.
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | Gallery | Walk the hall and read a few signs. | Titles and signs are easy to read, and each room does what its sign says. |
+| [ ] | B22 | Tap E on a lever ten times, some quick and some slow. | It flips exactly once per press. |
+| [ ] | B23 | Fight in room 14. | **Question:** each hit now costs half what it used to. Is the fight still hard enough? ____ |
+| [ ] | Gallery | Copy room 3's actors into your own level. | The lever still opens its door. |
+
 ## Station 0: The ready-made Blueprints
 
 | | ID | Do this | You should see |
@@ -127,15 +138,13 @@ Use `BP_SpikeTrap`. Press **H** to read your health.
 | | ID | Do this | You should see |
 |---|---|---|---|
 | [ ] | B3 | Place an EncounterTrigger in the air just past the edge of the floor. Set Enemy Class to `BP_Enemy_Melee` and Enemy Count to `2`. Make Trigger Extent large enough to reach the floor. Link it to an open door. Walk in. | The door closes and is barred. The enemies fall. A few seconds later the door can be opened again. |
-| [ ] | C1 | Select an EncounterTrigger in the level. Add two Scene Components to it, then try to pick them in Spawn Points. | **Question:** can you pick them in the Details panel? ____ |
+| [ ] | C1 | Place an EncounterTrigger and add two Scene Components to it. Leave Spawn Points empty. | Enemies appear at the two components. |
 
 ## Station 8: Enemies and patrols
 
-If the C1 row fails, make a Blueprint child of PatrolPath instead. Add the Scene Components there and set Patrol Points in its Construction Script.
-
 | | ID | Do this | You should see |
 |---|---|---|---|
-| [ ] | C1 | Place a PatrolPath. Add four Scene Components to it, spread them out, and try to pick them in Patrol Points. | **Question:** can you pick them in the Details panel? ____ |
+| [ ] | C1 | Place a PatrolPath and add four Scene Components, spread out. Leave Patrol Points empty. | Green lines join them in name order. |
 | [ ] | B12 | Place a second path the same way. Move the first one. | Both paths keep their green lines. |
 | [ ] | B12 | Delete one path. | Only its lines disappear. |
 | [ ] | B1 | Turn Loop Path off. Assign the path to a `BP_Enemy_Melee` and stay out of its sight. | It walks to the last waypoint and all the way back to the first. |
@@ -147,13 +156,12 @@ If the C1 row fails, make a Blueprint child of PatrolPath instead. Add the Scene
 | | ID | Do this | You should see |
 |---|---|---|---|
 | [ ] | C2 | Walk toward a lever until its prompt appears. Try it with the camera level, then looking down. | **Question:** is the reach comfortable, or do you have to stand too close? ____ |
-| [ ] | C3 | Attack a `BP_Enemy_Melee`. | **Question:** does it take damage and die? ____ |
 | [ ] | C3 | Place a `BP_CombatEnemy` and let it hit you. Press **H** before and after. | **Question:** does your health go down? ____ |
 
 ## What I need back
 
 - Any row that didn't match, with what happened instead.
 - Your B18 decision.
-- Answers to the questions: B10, B13, C1 (two rows), C2, C3 (two rows), the sizes question in station 0 and the three questions in station 0b.
+- Answers to the questions: B10, B13, C2, C3, B23, the sizes question in station 0 and the three questions in station 0b.
 
 Don't commit the test level. It's only for this check.

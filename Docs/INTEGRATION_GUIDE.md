@@ -188,7 +188,7 @@ Dialogue flags use the same `KeyInventoryComponent` as door keys:
 | PatrolPath actors | In your level | Assign to enemy's PatrolPath property |
 | NavMeshBoundsVolume | In your level | Must cover all walkable areas |
 | EncounterTrigger | In your level | Link to doors for arena encounters |
-| HealthComponent | On player character BP | Add as component |
+| HealthComponent | Built into the player and enemies | Add it to any other actor that should take damage |
 | KeyInventoryComponent | On player character BP | For door keys and dialogue flags |
 | DialogueComponent | On any actor BP | For NPC/object dialogue |
 | InteractableDialogue | In your level | Standalone dialogue actor |
@@ -207,7 +207,7 @@ Dialogue flags use the same `KeyInventoryComponent` as door keys:
 | EncounterTrigger doesn't fire | Overlap not set | Verify bActivateOnOverlap = true, check TriggerExtent size |
 | Doors don't lock/unlock | Not linked | Add doors to EncounterTrigger's LinkedInteractables array |
 | Dialogue choices missing | Flag not set | Check RequiredFlag — player needs that flag in KeyInventoryComponent |
-| Player takes no damage | No HealthComponent | Add HealthComponent to player BP, wire Event Any Damage |
+| Player takes no damage | The character isn't based on PlayerCharacterBase | Use BP_CombatCharacter or a child of PlayerCharacterBase. Damage reaches its HealthComponent by itself |
 
 ---
 

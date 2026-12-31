@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Tim Lindsey. SPDX-License-Identifier: MIT
 
 #include "AI/EncounterTrigger.h"
+#include "AI/AttachedPoints.h"
 #include "Components/HealthComponent.h"
 #include "GameFramework/Pawn.h"
 #include "Engine/World.h"
@@ -110,6 +111,7 @@ void AEncounterTrigger::SpawnEnemies()
 	EnemiesRemaining = EnemyCount;
 	SpawnedEnemies.Empty();
 	GoneEnemies.Empty();
+	const TArray<USceneComponent*> Points = GAME356::ResolvePoints(this, SpawnPoints);
 
 	for (int32 i = 0; i < EnemyCount; ++i)
 	{
@@ -117,13 +119,13 @@ void AEncounterTrigger::SpawnEnemies()
 		FVector SpawnLocation = GetActorLocation();
 		FRotator SpawnRotation = GetActorRotation();
 
-		if (SpawnPoints.Num() > 0)
+		if (Points.Num() > 0)
 		{
-			int32 SpawnIndex = i % SpawnPoints.Num();
-			if (SpawnPoints[SpawnIndex])
+			int32 SpawnIndex = i % Points.Num();
+			if (Points[SpawnIndex])
 			{
-				SpawnLocation = SpawnPoints[SpawnIndex]->GetComponentLocation();
-				SpawnRotation = SpawnPoints[SpawnIndex]->GetComponentRotation();
+				SpawnLocation = Points[SpawnIndex]->GetComponentLocation();
+				SpawnRotation = Points[SpawnIndex]->GetComponentRotation();
 			}
 		}
 

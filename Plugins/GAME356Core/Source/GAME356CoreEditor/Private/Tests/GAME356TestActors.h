@@ -5,6 +5,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Components/HealthComponent.h"
 #include "Interactables/InteractableDoor.h"
 #include "GAME356TestActors.generated.h"
 
@@ -19,4 +20,18 @@ class AGAME356TestOverridingDoor : public AInteractableDoor
 
 protected:
 	virtual void OnStateChanged_Implementation(bool bNewActive) override { /* no call to the parent, on purpose */ }
+};
+
+/** Stands in for a Blueprint whose Event Any Damage passes the hit on to its Health component. */
+UCLASS(NotBlueprintable, HideDropdown)
+class UGAME356TestDamageForwarder : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UFUNCTION()
+	void OnDamage(AActor* DamagedActor, float Damage, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser)
+	{
+		DamagedActor->FindComponentByClass<UHealthComponent>()->ApplyDamage(Damage, DamageCauser);
+	}
 };

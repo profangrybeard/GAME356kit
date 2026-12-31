@@ -17,7 +17,7 @@
  * Debug lines are drawn between waypoints in the editor when selected.
  *
  * Students: Place in level → add Scene Component children as waypoints →
- * drag waypoints to positions → assign to enemy's PatrolPath property.
+ * drag waypoints to positions (they are visited in name order) → assign to enemy's PatrolPath property.
  */
 UCLASS(Blueprintable, ClassGroup=(GAME356))
 class GAME356CORE_API APatrolPath : public AActor
@@ -31,7 +31,10 @@ public:
 	// PATROL PROPERTIES
 	// ============================================
 
-	/** Waypoint components (add child Scene Components in the editor) */
+	/**
+	 * Leave empty to use the Scene Components you add to this actor, in name order (Point1, Point2...).
+	 * Fill it only to use a different order.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Patrol")
 	TArray<USceneComponent*> PatrolPoints;
 

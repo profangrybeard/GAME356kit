@@ -8,7 +8,7 @@ The MIT license in `LICENSE` covers only Tim Lindsey's original work. Everything
 
 - `Plugins/GAME356Core/` (C++ plugin source and binaries)
 - `Content/_Kit/Blueprints/` (doors, interactables)
-- `Content/_Kit/Levels/Tileset_Warehouse.umap`
+- `Content/_Kit/Levels/Lvl_Examples.umap`
 - `Content/_Kit/UI/`
 - `Content/_Core/Blueprints/GameMode/BP_GAME356_GameMode.uasset`
 - `Docs/`, `README.md`, `UPDATE_INSTRUCTIONS.txt`

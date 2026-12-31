@@ -7,7 +7,10 @@
 #include "Misc/AutomationTest.h"
 #include "Components/LineBatchComponent.h"
 #include "Components/SceneComponent.h"
+#include "AI/EncounterTrigger.h"
+#include "AI/EnemyCharacterBase.h"
 #include "AI/PatrolPath.h"
+#include "Components/StaticMeshComponent.h"
 #include "GAME356TestUtils.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -116,6 +119,55 @@ bool FGAME356PatrolDebugLinesTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Draw Debug off removes only path A's lines"), Lines->BatchedLines.Num(), OnePath);
 	B->Destroy();
 	TestEqual(TEXT("Deleting path B removes its lines"), Lines->BatchedLines.Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGAME356AttachedPointsTest, "GAME356.Patrol.UsesAddedComponents",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FGAME356AttachedPointsTest::RunTest(const FString& Parameters)
+{
+	GAME356Tests::FTestWorld TestWorld;
+
+	auto AddPoint = [](AActor* Owner, UClass* Class, const TCHAR* Name, double X)
+	{
+		USceneComponent* Point = NewObject<USceneComponent>(Owner, Class, Name);
+		Point->CreationMethod = EComponentCreationMethod::Instance; // as the Details panel's Add button does
+		Owner->AddInstanceComponent(Point);
+		Point->SetupAttachment(Owner->GetRootComponent());
+		Point->RegisterComponent();
+		Point->SetRelativeLocation(FVector(X, 0.0, 0.0));
+		return Point;
+	};
+
+	// Empty list: the added Scene Components, in name order. Other components aren't waypoints.
+	APatrolPath* Path = TestWorld.World->SpawnActor<APatrolPath>();
+	Path->bDrawDebug = false;
+	TestEqual(TEXT("Nothing added: no points"), Path->GetNumPatrolPoints(), 0);
+	AddPoint(Path, USceneComponent::StaticClass(), TEXT("Point10"), 300.0);
+	USceneComponent* Second = AddPoint(Path, USceneComponent::StaticClass(), TEXT("Point2"), 200.0);
+	AddPoint(Path, USceneComponent::StaticClass(), TEXT("Point"), 100.0);
+	AddPoint(Path, UStaticMeshComponent::StaticClass(), TEXT("Marker"), 900.0);
+	TestEqual(TEXT("Three points"), Path->GetNumPatrolPoints(), 3);
+	TestEqual(TEXT("Point first"), Path->GetPatrolPoint(0).X, 100.0);
+	TestEqual(TEXT("Then Point2"), Path->GetPatrolPoint(1).X, 200.0);
+	TestEqual(TEXT("Then Point10"), Path->GetPatrolPoint(2).X, 300.0);
+
+	Path->PatrolPoints.Add(Second);
+	TestEqual(TEXT("A filled-in list wins"), Path->GetNumPatrolPoints(), 1);
+
+	// Encounters do the same with their spawn points
+	AEncounterTrigger* Encounter = TestWorld.World->SpawnActor<AEncounterTrigger>();
+	Encounter->EnemyClass = AEnemyCharacterBase::StaticClass();
+	Encounter->EnemyCount = 2;
+	AddPoint(Encounter, USceneComponent::StaticClass(), TEXT("Point1"), 1000.0);
+	AddPoint(Encounter, USceneComponent::StaticClass(), TEXT("Point2"), 2000.0);
+	Encounter->StartEncounter();
+	if (TestEqual(TEXT("Two enemies"), Encounter->SpawnedEnemies.Num(), 2))
+	{
+		TestEqual(TEXT("First at Point1"), Encounter->SpawnedEnemies[0]->GetActorLocation().X, 1000.0, 1.0);
+		TestEqual(TEXT("Second at Point2"), Encounter->SpawnedEnemies[1]->GetActorLocation().X, 2000.0, 1.0);
+	}
 	return true;
 }
 

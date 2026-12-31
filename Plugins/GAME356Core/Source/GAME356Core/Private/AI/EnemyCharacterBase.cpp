@@ -163,11 +163,19 @@ bool AEnemyCharacterBase::IsInAttackRange(AActor* Target) const
 float AEnemyCharacterBase::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent,
 	AController* EventInstigator, AActor* DamageCauser)
 {
+	const bool bWasAlive = HealthComp && !HealthComp->bIsDead;
+	const float HealthBefore = HealthComp ? HealthComp->CurrentHealth : 0.0f;
+
 	const float ActualDamage = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 
-	if (HealthComp && !HealthComp->bIsDead)
+	if (bWasAlive)
 	{
-		HealthComp->ApplyDamage(ActualDamage, DamageCauser);
+		// Super runs the Blueprint's Event Any Damage. If that already passed the hit on to the Health
+		// component (BP_CombatCharacter does), don't take it off twice.
+		if (HealthComp->CurrentHealth == HealthBefore)
+		{
+			HealthComp->ApplyDamage(ActualDamage, DamageCauser);
+		}
 		OnEnemyDamaged(ActualDamage, DamageCauser);
 	}
 

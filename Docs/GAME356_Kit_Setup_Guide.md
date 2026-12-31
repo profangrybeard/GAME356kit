@@ -60,6 +60,10 @@ The kit provides ready-to-use interactable Blueprints in `_Kit/Blueprints/`.
    - In Details, find **LinkedInteractables**
    - Click **+** and use the eyedropper to pick the door
 
+### See It Working
+
+Open `_Kit/Levels/Lvl_Examples`. Each of its 14 rooms shows one feature, and the sign inside lists the settings to use. You can copy a room's actors into your own level.
+
 ### Notes and Dialogue
 
 - **`BP_Note`:** select it and type a **Title** and **Body Text**. The text shows on screen when the player reads it
@@ -113,8 +117,8 @@ Enemies use NavMesh pathfinding. You must place a NavMeshBoundsVolume:
 ### Setting Up a Patrol Path
 
 1. Place a **PatrolPath** actor in your level
-2. In Details, click **+** on **PatrolPoints** to add waypoint slots
-3. For each slot, add a **Scene Component** as a child in the PatrolPath
+2. In Details, click **Add** and choose **Scene Component**. Repeat for each waypoint
+3. Name them in the order to visit them: `Point1`, `Point2` and so on. Leave **PatrolPoints** empty
 4. Drag each child component to a position in the viewport
 5. Assign this PatrolPath to your enemy's **PatrolPath** property
 
@@ -125,7 +129,7 @@ Enemies use NavMesh pathfinding. You must place a NavMeshBoundsVolume:
    - **EnemyClass** — your enemy Blueprint
    - **EnemyCount** — how many to spawn
    - **TriggerExtent** — size of the trigger volume
-3. Add **SpawnPoints** (Scene Component children) and position them
+3. Click **Add**, choose **Scene Component** and position it where an enemy should appear. Leave **SpawnPoints** empty
 4. To lock doors during combat: add doors to **LinkedInteractables**
    - Doors will lock when the encounter starts
    - Doors will unlock when all enemies are killed

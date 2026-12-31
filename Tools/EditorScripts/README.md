@@ -13,7 +13,16 @@ Run headless, with the editor closed:
 | `load_all_assets.py` | Loads every `/Game` package. Check the log for missing packages and compile errors before a release. |
 | `dump_kit_bps.py` | Read-only. Writes the component trees and mesh bounds of the kit Blueprints to JSON (set the `G356_OUT` env var to choose the path). |
 | `build_interactable_bps.py` | Builds the ready-made interactables (`BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key`, `BP_Gem`, `BP_Note`, `BP_TalkingNPC`) and their materials. Safe to re-run: it rebuilds them in place, replacing any hand edits to their components. |
+| `build_examples_level.py` | Builds `/Game/_Kit/Levels/Lvl_Examples`. **Replaces the whole level, so hand edits to it are lost: change the script instead.** It needs a running editor for the NavMesh; see below. |
 | `import_epic_crouch.py` | One-time 1.8.0 fix, safe to re-run. Run with `-EnablePlugins=PythonScriptPlugin,MoverExamples`. Imports Epic's Manny crouch anims from the MoverExamples engine plugin onto the kit skeleton, builds `BS_Crouch`, and rebinds the crouch state in `ABP_Manny_Combat`. |
+
+To build the examples level (about half a minute; look for `nav=True saved=True`):
+
+```
+"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" <path>\GAME356_Kit.uproject -ExecCmds="py <path>/Tools/EditorScripts/build_examples_level.py" -EnablePlugins=PythonScriptPlugin -RenderOffscreen -unattended -nosplash -stdout
+```
+
+If you change a room, update its steps in `ExamplesLevelTests.cpp` too.
 
 **If a script edits blend space samples, it must call `unreal.GAME356EditorTools.rebuild_blend_space(bs)` before saving.** Otherwise the blend space has no blend data and the character T-poses. The `GAME356.Content.BlendSpacesHaveBlendData` test catches this.
 
@@ -32,7 +41,7 @@ The C++ automation tests live in `Plugins/GAME356Core/Source/GAME356CoreEditor/P
 
 Look for `Test Completed. Result={Success}` on each `GAME356.*` test.
 
-`GAME356.TextPanel.WorksInPlayWithRealKeys` plays a level, so it needs the screen drawn. The command above skips it with a warning. Run it on its own: same command, with `RunTests GAME356.TextPanel.WorksInPlay` and `-RenderOffscreen` in place of `-nullrhi`.
+`GAME356.TextPanel.WorksInPlayWithRealKeys` and the three `GAME356.Examples.*` tests play a level, so they need the screen drawn. The command above skips them with a warning. Run them separately: same command, with `RunTests GAME356.Examples+GAME356.TextPanel.WorksInPlay` and `-RenderOffscreen` in place of `-nullrhi`.
 
 ## Rebuilding the plugin
 
