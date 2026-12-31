@@ -16,7 +16,9 @@ void UHealthComponent::BeginPlay()
 
 float UHealthComponent::ApplyDamage(float Amount, AActor* DamageCauser)
 {
-	if (bIsDead || Amount <= 0.0f)
+	// Can Be Damaged is off while testing with kit.God
+	const AActor* Owner = GetOwner();
+	if (bIsDead || Amount <= 0.0f || (Owner && !Owner->CanBeDamaged()))
 	{
 		return CurrentHealth;
 	}

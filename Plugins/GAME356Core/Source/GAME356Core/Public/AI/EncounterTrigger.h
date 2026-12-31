@@ -90,6 +90,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Encounter|State")
 	bool bEncounterActive = false;
 
+	/** Has the player won this fight? */
+	UPROPERTY(BlueprintReadOnly, Category = "Encounter|State")
+	bool bHasBeenCleared = false;
+
 	/** How many enemies are still alive */
 	UPROPERTY(BlueprintReadOnly, Category = "Encounter|State")
 	int32 EnemiesRemaining = 0;

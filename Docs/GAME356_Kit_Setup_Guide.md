@@ -53,7 +53,7 @@ The kit provides ready-to-use interactable Blueprints in `_Kit/Blueprints/`.
 ### Basic Workflow
 
 1. Open the **Place Actors** panel (Window, then Place Actors) and pick **GAME356: Interactables**. The same Blueprints are in `_Kit/Blueprints/` in the Content Browser
-2. Drag one into your level: a door, `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key` or `BP_Note`. `BP_Gem` and `BP_TalkingNPC` are under **GAME356: Dialogue & Inventory**
+2. Drag one into your level: a door, `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key` or `BP_Note`. `BP_Gem` and `BP_TalkingNPC` are under **GAME356: Quest, Dialogue & Inventory**
 3. Select it and configure in the **Details** panel
 4. To link interactables (e.g., lever opens door):
    - Select the lever
@@ -63,6 +63,8 @@ The kit provides ready-to-use interactable Blueprints in `_Kit/Blueprints/`.
 ### See It Working
 
 Open `_Kit/Levels/Lvl_Examples`. Each of its 14 rooms shows one feature, and the sign inside lists the settings to use. You can copy a room's actors into your own level.
+
+`_Kit/Levels/Lvl_ExampleQuest` is a short quest from start to finish. To build one, see **Turn a quest into a level** in `README.md`.
 
 ### Notes and Dialogue
 

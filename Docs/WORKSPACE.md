@@ -151,7 +151,9 @@ All building is done with modular tile pieces. Spaces must align to the kit's gr
 - [ ] Fill in the two AI policy placeholders in `CLAUDE.md`
 - [x] Remove the `_test` Blueprints in `_Kit/Blueprints/`. `DoorBase_test` stays: it's a redirector that sends old levels to `DoorBase`
 - [x] Bump the plugin's version number and rebuild
-- [ ] Put this repo in the old GAME356kit repo's place, then tag v2.0.0 once the features and playtest are done
+- [x] Put this repo in the old GAME356kit repo's place. The 1.x repo, which still has the Fab packs, is now `GAME356kit-v1-archive`
+- [x] Quest actor, on-screen tracker and test commands
+- [ ] Tag v2.0.0 once the playtest is done
 
 ---
 

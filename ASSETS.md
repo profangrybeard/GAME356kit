@@ -10,7 +10,7 @@ The MIT license in `LICENSE` covers only the original work. Epic's content keeps
 
 - `Plugins/GAME356Core/` (C++ plugin source and binaries)
 - `Content/_Kit/Blueprints/` (doors, interactables and their materials)
-- `Content/_Kit/Levels/` (`Lvl_Examples` and its glass material)
+- `Content/_Kit/Levels/` (`Lvl_Examples`, `Lvl_ExampleQuest` and their glass material)
 - `Content/_Kit/UI/`
 - `Content/_Core/Blueprints/GameMode/BP_GAME356_GameMode.uasset`
 - `Docs/`, `Tools/`, `README.md`, `CLAUDE.md`, `AGENTS.md`, `UPDATE_INSTRUCTIONS.txt`

@@ -130,7 +130,7 @@ If you make your own character, base it on `PlayerCharacterBase`. It adds the He
 
 ### Option A: BP_TalkingNPC (Easiest)
 
-1. **Place `BP_TalkingNPC`** in your level (Place Actors, GAME356: Dialogue & Inventory)
+1. **Place `BP_TalkingNPC`** in your level (Place Actors, GAME356: Quest, Dialogue & Inventory)
 2. **Click Dialogue Component** in its Details panel and set:
    - `Speaker Name`: "Guard Captain"
    - `Body Text`: "Halt! State your business, traveler."
@@ -204,4 +204,4 @@ Dialogue flags use the same `KeyInventoryComponent` as door keys:
 
 - **v1.3.0** — Combat AI system (EnemyCharacterBase, EnemyAIControllerBase, PatrolPath, EncounterTrigger, HealthComponent)
 - **v1.4.0** — Dialogue system (DialogueComponent, InteractableDialogue), AIControllerClass bugfix
-- **v2.0.0** — Encounters seal and release doors, notes and dialogue show on screen, ready-made Blueprints. See `Release_Notes_v2.0.0.md`
+- **v2.0.0** — Quests and test commands. Encounters seal and release doors, notes and dialogue show on screen, ready-made Blueprints. See `Release_Notes_v2.0.0.md`

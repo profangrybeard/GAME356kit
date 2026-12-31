@@ -11,6 +11,7 @@
 #include "Interactables/InteractableTriggerVolume.h"
 #include "Interactables/InteractableSequenceGate.h"
 
+#include "Quest/QuestActor.h"
 #include "AI/EncounterTrigger.h"
 #include "AI/PatrolPath.h"
 
@@ -78,7 +79,7 @@ void FGAME356CoreEditorModule::RegisterPlacementCategories()
 	RegisteredCategoryHandles.Add(CategoryCombat);
 
 	PMM.RegisterPlacementCategory(FPlacementCategoryInfo(
-		LOCTEXT("DialogueInvCategory", "GAME356: Dialogue & Inventory"),
+		LOCTEXT("DialogueInvCategory", "GAME356: Quest, Dialogue & Inventory"),
 		CategoryDialogueInv,
 		TEXT("PMGAME356DlgInv"),
 		102));
@@ -120,8 +121,9 @@ void FGAME356CoreEditorModule::RegisterPlacementCategories()
 	RegisterBlueprintItem(CategoryCombat, TEXT("/Game/_Kit/Variant_Combat/Blueprints/Interactables/BP_Combat_Dummy.BP_Combat_Dummy"),                       S); S += 10;
 	RegisterBlueprintItem(CategoryCombat, TEXT("/Game/_Kit/Variant_Combat/Blueprints/Interactables/BP_Combat_LavaFloor.BP_Combat_LavaFloor"),               S); S += 10;
 
-	// GAME356: Dialogue & Inventory -----------------------------------------
+	// GAME356: Quest, Dialogue & Inventory ----------------------------------
 	S = 10;
+	RegisterClassItem(CategoryDialogueInv, AQuestActor::StaticClass(), S); S += 10;
 	RegisterBlueprintItem(CategoryDialogueInv, TEXT("/Game/_Kit/Blueprints/Interactables/BP_TalkingNPC.BP_TalkingNPC"), S); S += 10;
 	RegisterBlueprintItem(CategoryDialogueInv, TEXT("/Game/_Kit/Blueprints/Interactables/BP_Gem.BP_Gem"), S); S += 10;
 }

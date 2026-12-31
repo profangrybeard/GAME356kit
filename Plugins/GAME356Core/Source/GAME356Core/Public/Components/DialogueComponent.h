@@ -197,6 +197,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Dialogue|Events")
 	FOnDialogueChoiceMade OnDialogueChoiceMade;
 
+	/** Did the last conversation end with a choice (or Continue), rather than the player leaving? */
+	bool WasLastTalkFinished() const { return bLastTalkFinished; }
+
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
@@ -208,5 +211,7 @@ private:
 	TArray<FDialogueChoice> CurrentAvailableChoices;
 
 	/** Internal: end the dialogue and restore movement */
+	bool bLastTalkFinished = false;
+
 	void EndDialogue();
 };

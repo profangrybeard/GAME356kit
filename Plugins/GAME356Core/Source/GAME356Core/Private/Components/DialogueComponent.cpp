@@ -41,6 +41,7 @@ void UDialogueComponent::StartDialogue(AActor* Initiator)
 
 	CurrentInitiator = Initiator;
 	bIsDialogueActive = true;
+	bLastTalkFinished = false;
 
 	// Filter choices based on initiator's flags
 	CurrentAvailableChoices = GetAvailableChoices(Initiator);
@@ -100,6 +101,7 @@ void UDialogueComponent::SelectChoice(int32 ChoiceIndex)
 	// A copy: a Blueprint reacting to the choice may start another dialogue, which closes this one
 	const FDialogueChoice Choice = CurrentAvailableChoices[ChoiceIndex];
 	bHasBeenCompleted = true;
+	bLastTalkFinished = true;
 
 	// Apply consequences: set flag on initiator's KeyInventoryComponent
 	if (Choice.FlagToSet != NAME_None && CurrentInitiator.IsValid())
@@ -137,6 +139,7 @@ void UDialogueComponent::ContinueDialogue()
 	if (Choices.Num() == 0)
 	{
 		bHasBeenCompleted = true;
+		bLastTalkFinished = true;
 	}
 	EndDialogue();
 }

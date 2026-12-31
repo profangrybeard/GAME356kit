@@ -37,6 +37,18 @@ Open `_Kit/Levels/Lvl_Examples` and press Play. An automated test has already pl
 | [ ] | B23 | Fight in room 14. | **Question:** each hit now costs half what it used to. Is the fight still hard enough? ____ |
 | [ ] | Gallery | Copy room 3's actors into your own level. | The lever still opens its door. |
 
+## Station Q: Quests
+
+Open `_Kit/Levels/Lvl_ExampleQuest`. Automated tests have played both routes, so this is about how it feels.
+
+| | ID | Do this | You should see |
+|---|---|---|---|
+| [ ] | Quest | Play it by the quiet way, then again by the guards. | The objective changes as you go, and both routes end in "Quest complete". |
+| [ ] | Quest | Read the journal text as each stage starts. | **Question:** does it stay long enough, and is it large enough? ____ |
+| [ ] | Quest | Press ~ and try `kit.Quest`, `kit.Stage 40B` and `kit.God`. | Each prints an answer, and the quest jumps to the guards. |
+| [ ] | Quest | Place a Quest in your own level. Set up two stages from the README alone. | **Question:** was anything unclear? ____ |
+| [ ] | VO | Put any sound in `BP_TalkingNPC`'s Interact Sound. Talk to it. | The sound plays as the text appears. |
+
 ## Station 0: The ready-made Blueprints
 
 | | ID | Do this | You should see |

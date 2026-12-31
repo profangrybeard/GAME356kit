@@ -400,13 +400,18 @@ def soft_light(room, x, z, lumens, reach):
     c.set_editor_property("light_color", unreal.Color(r=255, g=240, b=222, a=255))
 
 
-def build():
-    if EAL.does_asset_exist(LEVEL):
-        LEVELS.load_level(LEVEL)
+def open_empty(level):
+    """Open a level with nothing in it, making it if needed"""
+    if EAL.does_asset_exist(level):
+        LEVELS.load_level(level)
         for a in ACTORS.get_all_level_actors():
             ACTORS.destroy_actor(a)
     else:
-        LEVELS.new_level(LEVEL, False)
+        LEVELS.new_level(level, False)
+
+
+def build():
+    open_empty(LEVEL)
 
     hall = Room(0, "Hall", (0.0, 0.0), 0.0, HALL_HALF * 2, HALL_LEN)
     total = HALL_LEN + END_D
@@ -440,6 +445,11 @@ def build():
     for i in range(SIDE_ROOMS):
         soft_light(hall, (i + 0.5) * ROOM_W, 300, 9000.0, 1900.0)
 
+    finish_level(hall, total / 2, 0.0, total / 2 + 50, half + 50)
+
+
+def finish_level(hall, x, y, half_x, half_y):
+    """Sky, NavMesh and game mode. x, y and the half sizes are the area enemies can walk in."""
     sun = hall.spawn(unreal.DirectionalLight, "Sun", 0, 0, 800)
     sun.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=-62.0, yaw=0.0), False)
     sun.light_component.set_intensity(3.0)
@@ -450,9 +460,9 @@ def build():
     sky.light_component.set_intensity(2.0)
     sky.light_component.set_light_color(unreal.LinearColor(1.0, 0.85, 0.7, 1.0))
 
-    nav = hall.spawn(unreal.NavMeshBoundsVolume, "NavMeshBounds", total / 2, 0, 150)
+    nav = hall.spawn(unreal.NavMeshBoundsVolume, "NavMeshBounds", x, y, 150)
     _, extent = nav.get_actor_bounds(False)
-    nav.set_actor_scale3d(unreal.Vector((total / 2 + 50) / extent.x, (half + 50) / extent.y, 250 / extent.z))
+    nav.set_actor_scale3d(unreal.Vector(half_x / extent.x, half_y / extent.y, 250 / extent.z))
 
     ws = EDITOR.get_editor_world().get_world_settings()
     ws.set_editor_property("default_game_mode", bp("/Game/_Core/Blueprints/GameMode/BP_GAME356_GameMode"))
@@ -463,11 +473,11 @@ def nav_ready():
     world = EDITOR.get_editor_world()
     if unreal.NavigationSystemV1.is_navigation_being_built(world):
         return False
-    spot = unreal.Vector(HALL_LEN + 800, END_W / 2, 20)
+    spot = unreal.Vector(*STATE["nav_spot"])
     return unreal.NavigationSystemV1.project_point_to_navigation(world, spot, None, None, unreal.Vector(50, 50, 100)) is not None
 
 
-STATE = {"time": 0.0, "asked": 0.0}
+STATE = {"time": 0.0, "asked": 0.0, "nav_spot": (HALL_LEN + 800, END_W / 2, 20)}  # somewhere enemies must be able to walk
 
 
 def tick(dt):
@@ -484,10 +494,15 @@ def tick(dt):
         return
     unreal.unregister_slate_post_tick_callback(STATE["handle"])
     saved = LEVELS.save_current_level()
-    unreal.log("G356 EXAMPLES LEVEL nav=%s saved=%s actors=%d" % (ready, saved, len(ACTORS.get_all_level_actors())))
+    unreal.log("G356 LEVEL %s nav=%s saved=%s actors=%d" % (EDITOR.get_editor_world().get_name(), ready, saved, len(ACTORS.get_all_level_actors())))
     if "-unattended" in unreal.SystemLibrary.get_command_line().lower():
         unreal.SystemLibrary.quit_editor()
 
 
-build()
-STATE["handle"] = unreal.register_slate_post_tick_callback(tick)
+def save_when_ready():
+    STATE["handle"] = unreal.register_slate_post_tick_callback(tick)
+
+
+if __name__ == "__main__":
+    build()
+    save_when_ready()

@@ -213,6 +213,7 @@ void AEncounterTrigger::ClearEncounter()
 	}
 
 	bEncounterActive = false;
+	bHasBeenCleared = true;
 
 	if (bDeactivateLinkedOnClear)
 	{

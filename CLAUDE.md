@@ -16,7 +16,7 @@ Assistants: follow the policy above. When the policy is unclear on something, te
 
 An Unreal Engine 5.8 project for SCAD GAME 356 Applied Principles: Game Design. Students build levels in it. It includes:
 
-- The GAME356Core C++ plugin: interactables (doors, levers, buttons, lights, traps, pickups, readables, trigger volumes, sequence gates), combat AI, encounters, dialogue, inventory, and a player character base
+- The GAME356Core C++ plugin: interactables (doors, levers, buttons, lights, traps, pickups, readables, trigger volumes, sequence gates), combat AI, encounters, quests, dialogue, inventory, and a player character base
 - A third-person player character with interaction
 - Ready-made Blueprints and an examples level
 
@@ -44,7 +44,7 @@ Content/
   _Core/          GameMode, input, third-person base. DO NOT MODIFY.
   _Kit/           Kit Blueprints and examples. DO NOT MODIFY.
     Blueprints/   Example doors and interactables
-    Levels/       Lvl_Examples (one working room per feature)
+    Levels/       Lvl_Examples (one working room per feature), Lvl_ExampleQuest (a whole quest)
     Variant_Combat/  Combat examples
     UI/
   _StudentWork/   YOUR WORK GOES HERE, in a folder named Lastname_F
@@ -155,6 +155,23 @@ Text with player choices. It shows on screen by itself: place `BP_TalkingNPC`, c
 
 The player can only interact with actors built on InteractableBase. To make a character of your own talk, duplicate BP_TalkingNPC and swap its mesh, or call StartDialogue on a Dialogue Component from Blueprint.
 
+### Quests (QuestActor, shown as "Quest" in Place Actors)
+
+One per level. It holds Stages, and each stage has:
+
+- **Stage:** a number, or a number and a letter on a branch: 10, 20, 30A, 30B. The quest starts at the lowest number.
+- **Objective** and **JournalEntry:** both show on screen by themselves, the journal entry for a few seconds.
+- **FinishedBy:** a list where any one entry is enough. Each entry is an Interactable or a Flag, plus an optional GoToStage. An empty GoToStage means the next number, staying on the same letter if there is one (30A goes to 40A, or else to 40). After the last stage the quest is complete.
+- **TurnOn, TurnOff, Show, Hide:** what changes when the stage starts. Actors in Show are hidden until then. TurnOn starts an encounter.
+
+An interactable finishes a stage when it turns on. An encounter counts when it's won, and a character when the conversation is finished rather than left. For "all of these", use a sequence gate. Something already done counts as soon as its stage starts (a key collected early), except a conversation or a place the player has left since: those have to happen again. A trigger volume set to Enter Once stays on, so for "come back here" use Enter / Exit.
+
+For a branch on a dialogue choice, give each choice its own FlagToSet and use those flags in FinishedBy, each with its own GoToStage.
+
+**Testing:** during Play, open the console (~). `kit.Quest` lists the stages and any setup mistakes, `kit.Stage 30A` jumps, `kit.Next` finishes the current stage, `kit.Reset` starts again, `kit.God` stops damage, `kit.KillAll` kills enemies. When a student's quest is stuck, ask for the output of `kit.Quest` first.
+
+Untick bShowTracker for a custom UI, and bind OnQuestStageStarted and OnQuestFinished. `Content/_Kit/Levels/Lvl_ExampleQuest` is a complete example.
+
 ### Player character (PlayerCharacterBase)
 
 Crouch, jump, WalkSpeed, CrouchSpeed, JumpStrength. Auto-creates KeyInventory, Health and Inventory components. Animation state variables: Speed, bIsCrouching, bIsFalling, bIsJumping.
@@ -175,5 +192,6 @@ Crouch, jump, WalkSpeed, CrouchSpeed, JumpStrength. Auto-creates KeyInventory, H
 | Lever is linked to a door but the door doesn't move | The door is Decorative, or the kit is older than 2.0.0 (there, tick bPropagateInteractionToLinked on the lever) |
 | Locked door won't open | RequiredKeyTag doesn't exactly match the pickup's KeyTag |
 | Walls and floors missing after updating to 2.0.0 | The level uses the dungeon tiles, which the kit no longer includes. Follow `UPDATE_INSTRUCTIONS.txt` |
+| The quest doesn't move on | Type `kit.Quest` in the console during Play. It lists setup mistakes |
 | Changes disappeared after an update | They were made inside _Core, _Kit or Plugins |
 | Unreal asks to rebuild modules on open | Wrong engine version. Use the version in the setup guide. Don't click rebuild without asking the professor. |

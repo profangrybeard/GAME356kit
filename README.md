@@ -80,7 +80,7 @@ Updates replace everything except `_StudentWork`, so changes made anywhere else 
 
 ## Tour the examples
 
-`Lvl_Examples` has 14 rooms, one per feature. Each room has a sign that tells you what to try and which settings make it work. Walk through it before you build anything.
+`Lvl_Examples` has 14 rooms, one per feature. (A second level, `Lvl_ExampleQuest`, puts them together: see [Turn a quest into a level](#turn-a-quest-into-a-level).) Each room has a sign that tells you what to try and which settings make it work. Walk through it before you build anything.
 
 | Room | Shows you |
 |---|---|
@@ -158,7 +158,7 @@ Linking is how one thing sets off another without any Blueprint. Select an actor
 | Key, item | It was collected |
 | Trigger volume | Someone walked in |
 | Sequence gate | Its puzzle was solved |
-| Encounter | The fight started |
+| Encounter | The fight started. A Quest waits until it's won |
 
 | What it's linked to | What happens |
 |---|---|
@@ -190,6 +190,7 @@ Everything is in the three **GAME356** categories of the Place Actors panel. The
 | InteractableSequenceGate | Puzzles with several parts | Sequence Mode, Required Interactables |
 | `BP_Enemy_Melee` | An enemy that patrols, chases and attacks | Melee Damage, Chase Speed, Patrol Path |
 | PatrolPath | The route an enemy walks | Loop Path. Add Scene Components as waypoints |
+| Quest | Stages, objectives and branches | Stages. In each one: Objective, Finished By |
 | EncounterTrigger | A fight the player walks into | Enemy Class, Enemy Count, Seal Linked Doors |
 
 There are also a few pieces from Epic's templates, such as a jump pad, a training dummy and a second enemy, `BP_CombatEnemy`. **Use `BP_Enemy_Melee` for your levels.** Patrol paths and encounters work only with it and other enemies based on EnemyCharacterBase.
@@ -198,23 +199,60 @@ There are also a few pieces from Epic's templates, such as a jump pad, a trainin
 
 ## Turn a quest into a level
 
-In the course, you design a quest as numbered stages, each with an objective, a place and a journal entry. The kit has no quest system or on-screen objective list. You build each stage from the pieces you have:
+In the course, you design a quest as numbered stages, each with an objective, a place and a journal entry. The kit's **Quest** works the same way. You list your stages, pick what finishes each one, and the current objective shows on screen by itself.
 
-| In your quest | In your level |
+**See one first.** Open `Content/_Kit/Levels/Lvl_ExampleQuest` and play it twice, once by each route. Then stop, and select `Quest_WardensLetter` in the Outliner to see how it's set up.
+
+**Make your own**
+
+1. Build the level first: the characters, doors, keys and fights your quest needs.
+2. From **GAME356: Quest, Dialogue & Inventory**, place a **Quest** anywhere in the level. Type its **Quest Name**.
+3. Under **Stages**, add one entry per stage. Type the **Stage** number (10, 20, 30), the **Objective** and the **Journal Entry**.
+4. Under **Finished By**, pick the **Interactable** that finishes the stage. Leave **Go To Stage** empty: the quest goes to the next number.
+5. Press Play and do what the objective says.
+
+**What finishes a stage**
+
+| The player has to | Pick |
 |---|---|
-| A stage begins when the player arrives | A trigger volume, linked to what should change |
-| A stage ends when the player does something | A lever, key, item or fight that opens the way to the next stage |
-| Several things must be done first | A sequence gate set to All Active, linked to the next door |
-| Things must be done in order | A sequence gate set to Ordered Sequence. Use levers, buttons or trigger volumes, not keys or items |
-| The quest giver sends the player off | A `BP_TalkingNPC`. Its text tells the player what to do next |
-| The one branch, where a choice changes the route | Two choices on a `BP_TalkingNPC`, each with its own door as Linked Interactable |
-| Someone remembers what the player did | **Flag To Set** on one choice, and the same word as **Required Flag** on a later one |
-| A journal entry | A `BP_Note` where the stage starts |
-| A spoken line | A sound in the character's **Interact Sound**. It plays when the conversation opens |
+| Collect something | The key or gem |
+| Use a lever or button, read a note, open a door | That object |
+| Reach a place | A trigger volume |
+| Talk to someone | The character. Walking away before the end doesn't count |
+| Win a fight | The encounter trigger. It counts when every enemy is gone |
+| Do several things | A sequence gate that has them all in Required Interactables |
+| Pick a certain answer | Leave Interactable empty. Type the same word in **Flag** here and in the choice's **Flag To Set** |
 
-A `BP_TalkingNPC` has one page of text and one sound. If a character has more to say later in the quest, place a second copy of them further along.
+**The branch.** Say Tom offers two ways at stage 30:
 
-**Keep a list as you build:** stage number, what starts it, what ends it, and which actors do that. When something doesn't trigger, the list shows you where to look.
+1. Give each of Tom's choices its own **Flag To Set**, such as `QuietWay` and `GuardsWay`.
+2. Number the two routes `40A` and `40B`.
+3. In stage 30, add two entries to **Finished By**. One has Flag `QuietWay` and Go To Stage `40A`. The other has `GuardsWay` and `40B`.
+
+After that, 40A goes to 50A if there is one, or to 50, where both routes meet again.
+
+**When a stage starts,** it can also change the level:
+
+- **Turn On** opens doors, lights torches and starts fights. **Turn Off** does the opposite.
+- **Show** makes something appear. It's hidden until then. Use it to bring in a character later in the quest.
+- **Hide** makes something disappear.
+
+**Voice lines.** Put a sound in a character's **Interact Sound**. It plays when the conversation opens. Each character has one page of text and one sound, so to give someone a second line later, place another copy of them and bring it in with **Show**.
+
+### Test it quickly
+
+While playing, press **~** to open the console and type one of these:
+
+| Command | What it does |
+|---|---|
+| `kit.Quest` | Lists the stages, where the quest is, and any mistakes in its setup |
+| `kit.Stage 30A` | Jumps to a stage. The ones in between are skipped |
+| `kit.Next` | Finishes the current stage |
+| `kit.Reset` | Starts the quest again |
+| `kit.God` | You take no damage. Type it again to turn it off |
+| `kit.KillAll` | Kills every enemy |
+
+If an orange message about setup problems appears when you press Play, `kit.Quest` tells you what they are. Before you hand anything in, play every route from start to finish without these commands.
 
 ## Design ideas, and how to build them
 
@@ -292,11 +330,11 @@ The course runs for 20 sessions, two a week for 10 weeks. Students spend four we
 | 4 | Consequence and fail states | |
 | 5 | Characters and dialogue | |
 | 6 | The quest as a space, and the paper map | |
-| 7 | The quest design document | Preview trigger volumes and gates: rooms 7, 8 and 9 |
+| 7 | The quest design document | Play `Lvl_ExampleQuest` together, and look at how its Quest is set up |
 | 8 | Pitch day. Teams form | |
 | 9 | Team launch. Blocking starts | Everyone installs the kit and makes a first level |
 | 10 | Blocking and quest wiring | [Turn a quest into a level](#turn-a-quest-into-a-level) |
-| 11 | Lighting and wiring | Rooms 5 and 12 |
+| 11 | Lighting and wiring | Rooms 5 and 12, and [the test commands](#test-it-quickly) |
 | 12 | **Playable Blockout Gate:** an outside player, in silence | |
 | 13 | Swap plain shapes for a tileset | [Add your own art](#add-your-own-art) |
 | 14 | Traps and special interactions | Rooms 6 and 14 |
@@ -362,6 +400,7 @@ To use your own mesh for a working lever, door or torch, duplicate the kit Bluep
 | Enemies stand still | Add a NavMeshBoundsVolume over the floor and press P. The floor should turn green |
 | A locked door won't open with its key | The door's Required Key Tag and the key's Key Tag must match exactly |
 | A lever does nothing | Check that the door is in the lever's Linked Interactables, and isn't set to Decorative |
+| The quest doesn't move on | Type `kit.Quest` in the console (~) while playing. It shows the current stage and any setup mistakes |
 | A puzzle never finishes | Check that every lever is in the gate's Required Interactables |
 | Your own Blueprint can't be used in play | Its mesh needs collision that blocks Visibility |
 | Walls or floors are missing after an update | Your level uses the old dungeon tiles. See [UPDATE_INSTRUCTIONS.txt](UPDATE_INSTRUCTIONS.txt) |

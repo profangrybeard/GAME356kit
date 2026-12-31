@@ -84,3 +84,6 @@ Content/Developers/*
 
 # Claude Code local settings
 .claude/
+
+# Python caches from the editor scripts
+__pycache__/

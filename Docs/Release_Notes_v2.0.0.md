@@ -6,6 +6,8 @@ Changes since 1.7.0. Unreal Engine 5.8, the same as before.
 
 - **Everything in the Place Actors panel now works as soon as you place it.** There are new ready-made levers, buttons, torches, traps, keys, gems, notes and a talking character.
 - **New examples level.** `Lvl_Examples` has 14 rooms, one per feature, with signs that list the settings.
+- **Quests.** List your stages in one place, pick what finishes each one, and the objective shows on screen.
+- **Test commands.** Jump to any quest stage, or turn off damage, while you play.
 - **Notes and dialogue show on screen** without building any UI.
 - **Links work with doors.** Link a lever, button, gate or dialogue choice to a door and it opens.
 - **The Fab art packs are no longer included.** If your level uses the dungeon tiles, read the next section before you update.
@@ -30,6 +32,8 @@ Follow `UPDATE_INSTRUCTIONS.txt`. These changes can affect a level you've alread
 
 ## New
 
+- **Quest:** place one, then list its stages with an objective, a journal entry and what finishes each one. Stages can branch (30A and 30B), open doors, start fights and bring in characters. It reports its own setup mistakes. `Lvl_ExampleQuest` is a complete example.
+- **Test commands:** during Play, press ~ and type `kit.Quest`, `kit.Stage 30A`, `kit.Next`, `kit.Reset`, `kit.God` or `kit.KillAll`.
 - **Ready-made Blueprints:** `BP_Lever`, `BP_Button`, `BP_Torch`, `BP_SpikeTrap`, `BP_Key`, `BP_Gem`, `BP_Note` and `BP_TalkingNPC`. The versions with nothing to see are gone from the Place Actors panel. Any already in your level still work.
 - **Use your own meshes without Blueprint code:** duplicate a kit Blueprint, swap the mesh, and tag the moving part `Moving`. On lights, tag the flame `LitOnly`.
 - **Examples level:** `Content/_Kit/Levels/Lvl_Examples`. It replaces `Tileset_Warehouse`.
@@ -74,6 +78,7 @@ Follow `UPDATE_INSTRUCTIONS.txt`. These changes can affect a level you've alread
 ## Known issues
 
 - A player who stands still in a trap is hurt once, not every time it resets.
+- `kit.Reset` doesn't bring back collected keys or fights that have been won. Stop and press Play for a fresh level.
 - In an ordered puzzle, use levers or buttons, not pickups. A pickup collected out of order can't be collected again.
 - Crouching sideways or backward plays the forward crouch walk.
 - Overriding On State Changed on a lever or light turns off its built-in movement or switching, unless you also call the parent event.

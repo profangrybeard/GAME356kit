@@ -22,6 +22,8 @@
 #include "Interactables/InteractableTrap.h"
 #include "Interactables/InteractableTriggerVolume.h"
 #include "Kismet/GameplayStatics.h"
+#include "Quest/QuestActor.h"
+#include "Quest/QuestTrackerWidget.h"
 #include "Tests/AutomationEditorCommon.h"
 #include "GAME356PlayScript.h"
 
@@ -145,9 +147,9 @@ namespace GAME356ExamplesTests
 		}
 	};
 
-	void Play(TSharedPtr<FGalleryScript> Script)
+	void Play(TSharedPtr<FGalleryScript> Script, const TCHAR* Level = TEXT("/Game/_Kit/Levels/Lvl_Examples"))
 	{
-		ADD_LATENT_AUTOMATION_COMMAND(FEditorLoadMap(FString(TEXT("/Game/_Kit/Levels/Lvl_Examples"))));
+		ADD_LATENT_AUTOMATION_COMMAND(FEditorLoadMap(FString(Level)));
 		ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false));
 		ADD_LATENT_AUTOMATION_COMMAND(GAME356Tests::FPlayScriptCommand(Script));
 		ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
@@ -462,6 +464,92 @@ GAME356_TEST(FGAME356ExamplesCombatTest, "GAME356.Examples.Rooms13And14")
 
 	Play(S);
 	return true;
+}
+
+// ---- Lvl_ExampleQuest, built by Tools/EditorScripts/build_example_quest.py ----
+
+namespace GAME356ExamplesTests
+{
+	/** Play the example quest to its end by one of its two routes. Nothing here touches the quest itself. */
+	bool PlayQuest(FAutomationTestBase* Test, bool bQuietWay)
+	{
+		TSharedPtr<FGalleryScript> S = MakeShared<FGalleryScript>(Test);
+		FGalleryScript* P = S.Get();
+		P->Start();
+
+		auto Quest = [P]() { return P->Find<AQuestActor>(TEXT("Quest_WardensLetter")); };
+		auto At = [P, Quest](const TCHAR* Stage, const TCHAR* Objective)
+		{
+			const FName Name(Stage);
+			const FString Words(Objective);
+			P->Add(FString(TEXT("the quest reaches stage ")) + Stage, [Quest, Name]() { return Quest() && Quest()->CurrentStage == Name; });
+			P->Check(FString(TEXT("the screen says: ")) + Objective, [Quest, Words]()
+			{
+				const UQuestTrackerWidget* Tracker = Quest()->GetTracker();
+				return Tracker && Tracker->IsInViewport() && Tracker->GetAllText().Contains(Words);
+			});
+		};
+		P->Add(TEXT("the quest has no setup problems"), [P, Quest]() { P->Test->TestEqual(TEXT("Problems"), FString::Join(Quest()->FindProblems(), TEXT(" | ")), FString()); return true; });
+
+		At(TEXT("10"), TEXT("Talk to Marta"));
+		P->Check(TEXT("the key is hidden at first"), [P]() { return P->Find<AActor>(TEXT("Key_Cellar"))->IsHidden(); });
+		P->UseNpc(TEXT("Npc_Marta"));
+		P->AddWait(0.3);
+		P->Press(EKeys::E);
+		At(TEXT("20"), TEXT("Find the cellar key"));
+		P->UseKey(TEXT("Key_Cellar"));
+		At(TEXT("30"), TEXT("Ask Tom"));
+		P->UseMetalDoor(TEXT("Door_Cellar"));
+		P->Open(TEXT("Door_Cellar"));
+		P->Closed(TEXT("Door_Quiet"));
+		P->Closed(TEXT("Door_Guards"));
+		P->UseNpc(TEXT("Npc_Tom"));
+		P->AddWait(0.3);
+		P->Press(bQuietWay ? EKeys::One : EKeys::Two);
+		if (bQuietWay)
+		{
+			At(TEXT("40A"), TEXT("Pull the lever"));
+			P->Open(TEXT("Door_Quiet"));
+			P->Closed(TEXT("Door_Guards"));
+			P->UseLever(TEXT("Lever_Vault"));
+		}
+		else
+		{
+			At(TEXT("40B"), TEXT("Defeat the guards"));
+			P->Open(TEXT("Door_Guards"));
+			P->Closed(TEXT("Door_Quiet"));
+			P->Go(TEXT("Encounter_Guards"), -200.0);
+			P->Add(TEXT("both guards appear"), [P]() { return P->Find<AEncounterTrigger>(TEXT("Encounter_Guards"))->SpawnedEnemies.Num() == 2; });
+			P->Closed(TEXT("Door_Guards"));
+			P->Check(TEXT("the fight has to be won first"), [Quest]() { return Quest()->CurrentStage == FName(TEXT("40B")); });
+			P->Add(TEXT("win the fight"), [P]()
+			{
+				for (AEnemyCharacterBase* Guard : P->Find<AEncounterTrigger>(TEXT("Encounter_Guards"))->SpawnedEnemies)
+				{
+					if (IsValid(Guard)) { Guard->HealthComp->Kill(P->Player()); }
+				}
+				return true;
+			});
+			P->Open(TEXT("Door_Guards"));
+		}
+		At(TEXT("50"), TEXT("Read the warden"));
+		P->Open(TEXT("Door_Vault"));
+		P->Use(TEXT("Note_Letter"), FVector(0, 0, 98));
+		P->Add(TEXT("the quest is complete"), [Quest]() { return Quest()->bIsComplete && Quest()->GetTracker()->GetAllText().Contains(TEXT("Quest complete")); });
+
+		Play(S, TEXT("/Game/_Kit/Levels/Lvl_ExampleQuest"));
+		return true;
+	}
+}
+
+GAME356_TEST(FGAME356ExampleQuestQuietTest, "GAME356.Examples.QuestQuietWay")
+{
+	return !GAME356Tests::CanPlay(*this) || GAME356ExamplesTests::PlayQuest(this, true);
+}
+
+GAME356_TEST(FGAME356ExampleQuestGuardsTest, "GAME356.Examples.QuestGuardsWay")
+{
+	return !GAME356Tests::CanPlay(*this) || GAME356ExamplesTests::PlayQuest(this, false);
 }
 
 #undef GAME356_TEST
